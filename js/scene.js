@@ -4,7 +4,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {
-  THEMES, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
+  THEMES, VISUAL_CONFIG, INTRO_VISUAL, INTRO_CONFIG, TREE_STYLE, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R,
   buildTreeSandPositions, buildGalaxySea,
 } from './config.js';
 import {
@@ -15,35 +15,37 @@ import {
   createGossamerVeil, createDiamondPolaris, createFallingDiamonds,
 } from './veil.js';
 import { createStarEffects } from './effects.js';
+import { sampleIntro, introBoundaries } from './intro.js';
+import { createIntroSnow } from './intro-snow.js';
+import { createFallingStar } from './falling-star.js';
+import { createAurora } from './aurora.js';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
 const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46];
 
-// 开场三幕舒缓节奏参数（总计约 11 秒）
-const SEA_DUR = 3.8;      // 银河从漩涡中心慢慢绽开耗时
-const LEAD_START = 1.6;   // 银河绽开近半时，领航星从容起飞
-const LEAD_DUR = 7.8;     // 领航星优雅缓慢盘旋上升耗时（比之前慢一倍）
-const LEAD_END = LEAD_START + LEAD_DUR; // 9.4s 落定树顶
+// All intro timing is configured in config.js and sampled by intro.js.
+const LEAD_END = introBoundaries().crowned;
 
 export function createStarlightScene(container, onPhotoClick) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#040b1e');
+  // The sky dome owns both the background gradient and the aurora.
+  scene.background = new THREE.Color(THEMES.silver.sceneBg);
   scene.fog = new THREE.FogExp2('#040b1e', 0.011);
   const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
-  camera.position.set(0, 7.2, 30.2);
-  camera.lookAt(0, 2.45, 0);
+  camera.position.fromArray(INTRO_CONFIG.cameraFinalPosition);
+  camera.lookAt(...INTRO_CONFIG.cameraFinalTarget);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = VISUAL_CONFIG.exposure;
   container.appendChild(renderer.domElement);
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.42, 0.38, 0.78);
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), VISUAL_CONFIG.bloom.strength, VISUAL_CONFIG.bloom.radius, VISUAL_CONFIG.bloom.threshold);
   composer.addPass(bloomPass);
 
   const root = new THREE.Group();
@@ -51,9 +53,12 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const starTex = createNeedleStarTexture();
   const effects = createStarEffects(root, scene, starTex);
+  const fallingStar = createFallingStar(root, starTex);
   const veil = createGossamerVeil(root);
   const polaris = createDiamondPolaris(root, starTex);
   const diamondSnow = createFallingDiamonds(scene);
+  const introSnow = createIntroSnow(scene);
+  const aurora = createAurora(scene);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // 1. 脚下浩瀚螺旋银河涟漪星海（38000 颗细沙，慢慢旋转绽开）
@@ -89,22 +94,23 @@ export function createStarlightScene(container, onPhotoClick) {
   const treePhases = Float32Array.from({ length: TREE_COUNT }, () => Math.random() * Math.PI * 2);
   treeGeo.setAttribute('aSize', new THREE.BufferAttribute(treeSizes, 1));
   treeGeo.setAttribute('aPhase', new THREE.BufferAttribute(treePhases, 1));
+  treeGeo.setAttribute('aScatter', new THREE.BufferAttribute(shapes.nebula, 3));
   treeGeo.setAttribute('aBirth', new THREE.BufferAttribute(shapes.births, 1));
   treeGeo.setAttribute('aHeight', new THREE.BufferAttribute(shapes.heights, 1));
   treeGeo.setAttribute('aAccent', new THREE.BufferAttribute(shapes.isAccent, 1));
 
   const treeMat = new THREE.ShaderMaterial({
     vertexShader: TREE_SAND_VERT, fragmentShader: TREE_SAND_FRAG,
-    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: dpr }, uGrow: { value: 0 }, uSweep: { value: 0 }, uBeat: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: dpr }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uBeat: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true,
   });
   root.add(new THREE.Points(treeGeo, treeMat));
 
   // 3. 两条极纤细流光银丝
-  const ribbonMat1 = new THREE.LineBasicMaterial({ color: 0xe6f5ff, transparent: true, opacity: 0.3 });
-  const ribbonMat2 = new THREE.LineBasicMaterial({ color: 0xb7e4ff, transparent: true, opacity: 0.16 });
-  const ribbonGeo1 = buildSpiralRibbonGeometry(5.5, 0, 1.035, 420);
-  const ribbonGeo2 = buildSpiralRibbonGeometry(3.8, Math.PI, 1.07, 420);
+  const ribbonMat1 = new THREE.LineBasicMaterial({ color: 0xe6f5ff, transparent: true, opacity: 0.48 });
+  const ribbonMat2 = new THREE.LineBasicMaterial({ color: 0xb7e4ff, transparent: true, opacity: 0.24 });
+  const ribbonGeo1 = buildSpiralRibbonGeometry(TREE_STYLE.turns, 0, 1.07, 420);
+  const ribbonGeo2 = buildSpiralRibbonGeometry(TREE_STYLE.auxiliaryTurns, Math.PI, 1.07, 420);
   const ribbon1 = new THREE.Line(ribbonGeo1, ribbonMat1);
   const ribbon2 = new THREE.Line(ribbonGeo2, ribbonMat2);
   root.add(ribbon1, ribbon2);
@@ -201,10 +207,21 @@ export function createStarlightScene(container, onPhotoClick) {
 
   // 主题、形态与开场导演状态机
   let activeTheme = 'silver', activeShape = 'tree', introTime = 0, introLandedBurst = false;
+  let introFrame = sampleIntro(0), arrivalBurst = false;
+  let treeSpin = 0;
 
   function replayIntro() {
     introTime = 0;
+    treeSpin = 0;
     introLandedBurst = false;
+    arrivalBurst = false;
+    introFrame = sampleIntro(0);
+    ctrl.rotX = ctrl.targetRotX = 0.02;
+    ctrl.rotY = ctrl.targetRotY = 0;
+    ctrl.zoom = ctrl.targetZoom = 30.2;
+    root.rotation.set(0, 0, 0);
+    curPos.set(shapes.tree);
+    treeMat.uniforms.uPresence.value = 0;
     treeMat.uniforms.uGrow.value = 0;
     treeMat.uniforms.uSweep.value = 0;
     seaMat.uniforms.uSeaReveal.value = 0;
@@ -212,9 +229,12 @@ export function createStarlightScene(container, onPhotoClick) {
     ribbonGeo1.setDrawRange(0, 0);
     ribbonGeo2.setDrawRange(0, 0);
     veil.update(0, 0);
-    effects.resetTrail();
+    effects.resetIntroEffects();
+    fallingStar.reset();
+    aurora.reset();
     photoGroup.children.forEach((cg) => cg.scale.setScalar(0.001));
-    if (activeShape !== 'tree') setShape('tree');
+    activeShape = 'tree'; targetPos = shapes.tree;
+    ribbon1.visible = ribbon2.visible = veil.group.visible = polaris.group.visible = true;
   }
 
   function setTheme(key) {
@@ -229,6 +249,7 @@ export function createStarlightScene(container, onPhotoClick) {
     const arcStop = document.getElementById('arcStopMid');
     if (arcStop) arcStop.setAttribute('stop-color', th.accent);
     scene.background.set(th.sceneBg);
+    aurora.setTheme(th);
     scene.fog.color.set(th.sceneBg);
 
     ribbonMat1.color.set(th.ribbonColor);
@@ -258,7 +279,7 @@ export function createStarlightScene(container, onPhotoClick) {
   }
 
   function setShape(key) {
-    if (!shapes[key]) return;
+    if (!shapes[key] || (introFrame.active && key !== 'tree')) return false;
     activeShape = key;
     targetPos = shapes[key];
     const isTree = key === 'tree';
@@ -266,12 +287,7 @@ export function createStarlightScene(container, onPhotoClick) {
     ribbon2.visible = isTree;
     veil.group.visible = isTree;
     polaris.group.visible = isTree;
-    if (!isTree && introTime < LEAD_END) {
-      introTime = LEAD_END + 1.5;
-      treeMat.uniforms.uGrow.value = 1;
-      seaMat.uniforms.uSeaReveal.value = 1;
-      effects.updateLeadStar(1, false, 0, false);
-    }
+    return true;
   }
 
   function setPhotosVisible(v) { photosVisible = v; photoGroup.visible = v; }
@@ -291,14 +307,14 @@ export function createStarlightScene(container, onPhotoClick) {
     };
   }
 
-  setTheme('silver');
-  replayIntro();
-
   const ctrl = {
     rotY: 0, rotX: 0.02, targetRotY: 0, targetRotX: 0.02,
     zoom: 30.2, targetZoom: 30.2, autoSpin: true,
     beat: 0, bass: 0, mid: 0, treble: 0,
   };
+  setTheme('silver');
+  replayIntro();
+
   const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
   function hitTestPhoto(clientX, clientY) {
     if (!photosVisible) return false;
@@ -321,6 +337,10 @@ export function createStarlightScene(container, onPhotoClick) {
   });
 
   const invRootQuat = new THREE.Quaternion();
+  const viewRotation = new THREE.Quaternion();
+  const viewEuler = new THREE.Euler();
+  const viewPivot = new THREE.Vector3(...INTRO_CONFIG.cameraFinalTarget);
+  const viewOffset = new THREE.Vector3();
   const clock = new THREE.Clock();
 
   function animate() {
@@ -328,6 +348,8 @@ export function createStarlightScene(container, onPhotoClick) {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     introTime += dt;
+    introFrame = sampleIntro(introTime);
+    document.documentElement.dataset.introPhase = introFrame.phase;
 
     treeMat.uniforms.uTime.value = elapsed;
     treeMat.uniforms.uBeat.value = ctrl.beat;
@@ -336,54 +358,64 @@ export function createStarlightScene(container, onPhotoClick) {
     seaMat.uniforms.uMid.value = ctrl.mid;
     seaMat.uniforms.uTreble.value = ctrl.treble;
 
-    // 1. 银河星海从容旋转绽开（0 ~ 3.8s）
-    const seaRaw = Math.min(1, introTime / SEA_DUR);
-    seaMat.uniforms.uSeaReveal.value = seaRaw * seaRaw * (3 - 2 * seaRaw);
+    // Fall, land and rise share one star sprite and one continuous timeline.
+    const { grow, phase, boundaries, afterCrown } = introFrame;
+    seaMat.uniforms.uSeaReveal.value = introFrame.seaReveal;
+    treeMat.uniforms.uGrow.value = grow;
+    treeMat.uniforms.uPresence.value = introFrame.dustPresence;
+    treeMat.uniforms.uVortex.value = introFrame.vortex;
+    treeMat.uniforms.uTurn.value = Math.max(0, introFrame.impactAge-INTRO_CONFIG.transition.vortexStart)*INTRO_VISUAL.impact.rotation;
+    ribbonGeo1.setDrawRange(0, Math.floor(grow * 421));
+    ribbonGeo2.setDrawRange(0, Math.floor(Math.max(0, grow - 0.06) / 0.94 * 421));
+    let starOpacity = 0, starScale = 0.001;
 
-    // 2. 领航星优雅缓慢螺旋上升（1.6s ~ 9.4s）→ 落定树顶碎钻北极星绽放
-    let grow = 0, starOpacity = 0, starScale = 0.001;
-    if (introTime < LEAD_START) {
-      const pre = Math.max(0, (introTime - 0.8) / (LEAD_START - 0.8));
-      effects.updateLeadStar(0, pre > 0.01, pre, pre > 0.5 && Math.random() < 0.35);
-    } else if (introTime < LEAD_END) {
-      const p = (introTime - LEAD_START) / LEAD_DUR;
-      grow = 0.25 * p + 0.75 * (0.5 - 0.5 * Math.cos(p * Math.PI));
-      treeMat.uniforms.uGrow.value = grow;
-      ribbonGeo1.setDrawRange(0, Math.floor(grow * 421));
-      ribbonGeo2.setDrawRange(0, Math.floor(Math.max(0, grow - 0.06) / 0.94 * 421));
-      effects.updateLeadStar(grow, true, 1.0, true);
+    if (!arrivalBurst && introTime >= boundaries.contact) {
+      arrivalBurst = true;
+      // Contact response now belongs to the deposited snow, not a separate burst.
+    }
+    if (introTime < boundaries.crowned) {
+      const moving = phase === 'rise';
+      const handoff = Math.min(1,Math.max(0,(introTime-boundaries.landed)/0.35));
+      effects.updateLeadStar(grow, phase !== 'fall', handoff, moving, introFrame.starPosition, 1, introTime, dt);
+      seaMat.uniforms.uPulseR.value = Math.min(28, Math.max(0, introFrame.impactAge) * 9);
     } else {
-      grow = 1.0;
-      treeMat.uniforms.uGrow.value = 1.0;
-      ribbonGeo1.setDrawRange(0, 421);
-      ribbonGeo2.setDrawRange(0, 421);
-      const after = introTime - LEAD_END;
       if (!introLandedBurst && activeShape === 'tree') {
         introLandedBurst = true;
         effects.emitSparkBurst(0, TREE_BASE_Y + TREE_HEIGHT + 0.52, 0, 95, 1.65, 0.3);
       }
-      const leadFade = Math.max(0, 1 - after / 0.65);
-      effects.updateLeadStar(1.0, leadFade > 0.01, leadFade, false);
-      const pop = Math.min(1, after / 0.85);
+      const leadFade = Math.max(0, 1 - afterCrown / 0.85);
+      effects.updateLeadStar(1, leadFade > 0.01, leadFade, false, introFrame.starPosition, 1, introTime, dt);
+      const pop = Math.min(1, afterCrown / 0.85);
       const easeOut = 1 - Math.pow(1 - pop, 3);
       starOpacity = easeOut;
-      starScale = easeOut * (1.0 + 0.06 * Math.sin(elapsed * 2.5) + ctrl.beat * 0.18);
-      treeMat.uniforms.uSweep.value = Math.min(1.2, after * 0.75);
-      seaMat.uniforms.uPulseR.value = Math.min(28, after * 14.0);
+      starScale = easeOut * (1 + 0.06 * Math.sin(elapsed * 2.5) + ctrl.beat * 0.18);
+      treeMat.uniforms.uSweep.value = Math.min(1.2, afterCrown * 0.75);
+      seaMat.uniforms.uPulseR.value = Math.min(28, afterCrown * 14);
     }
 
     veil.update(elapsed, grow);
+    veil.group.visible = grow > 0.001 && activeShape === 'tree';
 
     // 缓缓优雅自转
-    if (ctrl.autoSpin) ctrl.targetRotY += dt * (introTime < LEAD_END ? 0.12 : 0.16);
+    if (ctrl.autoSpin && introTime >= introFrame.boundaries.rise) treeSpin += dt * (introFrame.active ? 0.08 : 0.16);
     ctrl.rotY += (ctrl.targetRotY - ctrl.rotY) * 0.08;
     ctrl.rotX += (ctrl.targetRotX - ctrl.rotX) * 0.08;
     ctrl.zoom += (ctrl.targetZoom - ctrl.zoom) * 0.08;
-    root.rotation.set(ctrl.rotX, ctrl.rotY, 0);
+    // Tree spin is independent of the user's observation direction.
+    root.rotation.set(introTime < introFrame.boundaries.rise ? 0 : 0.02 * Math.min(1, grow * 4), treeSpin, 0);
     seaPoints.rotation.y = elapsed * 0.045;
-    camera.position.z = ctrl.zoom;
-    camera.position.y = 7.2 * (ctrl.zoom / 30.2);
-    camera.lookAt(0, 2.45, 0);
+    if (introFrame.active) {
+      camera.position.fromArray(introFrame.cameraPosition);
+      camera.lookAt(...introFrame.cameraTarget);
+    } else {
+      // Existing drag/hand inputs now orbit the camera through the whole scene.
+      // Inverse rotation preserves the original drag direction.
+      viewEuler.set(ctrl.rotX - 0.02, ctrl.rotY, 0, 'XYZ');
+      viewRotation.setFromEuler(viewEuler).invert();
+      viewOffset.set(0, INTRO_CONFIG.cameraFinalPosition[1] * (ctrl.zoom / INTRO_CONFIG.cameraFinalPosition[2]) - viewPivot.y, ctrl.zoom);
+      camera.position.copy(viewOffset.applyQuaternion(viewRotation)).add(viewPivot);
+      camera.lookAt(viewPivot);
+    }
 
     invRootQuat.copy(root.quaternion).invert();
     polaris.update(elapsed, starOpacity, starScale, invRootQuat, camera.quaternion);
@@ -406,12 +438,18 @@ export function createStarlightScene(container, onPhotoClick) {
     });
 
     diamondSnow.update(dt, elapsed);
+    introSnow.update(introFrame);
+    fallingStar.update(introFrame, dt);
+    aurora.update(introFrame);
     effects.updateTransients(dt, elapsed);
     composer.render();
   }
   animate();
 
   return {
+    get isIntroActive() { return introFrame.active; },
+    get introState() { return { ...introFrame, cameraPosition: camera.position.toArray(), cameraQuaternion: camera.quaternion.toArray(), treeRotation: root.rotation.toArray() }; },
+    get auroraState() { return aurora.state; },
     setTheme, setShape, setPhotosVisible, setPhotoHiddenIndex, getPhotoScreenOffset, replayIntro, rebuildPhotos,
     triggerDiamondRain: () => effects.triggerDiamondRain(8.0),
     spawnFirework: () => effects.spawnFirework(),

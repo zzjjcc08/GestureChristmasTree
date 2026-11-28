@@ -90,7 +90,7 @@ export function createGestureController({ video, camBox, gestureBtn, gestureTag,
           pinchArmed = true;
         }
 
-        // 单根食指左右滑动追踪：往左滑 dx<-0.14 下钻石银河雨；往右滑 dx>+0.14 绽放盛大五彩烟花
+        // 单根食指左右滑动追踪：往左滑 dx<-0.14 下钻石银河雨；往右滑 dx>+0.14 绽放盛大冰蓝烟花
         if (pose === 'POINT') {
           const screenX = 1.0 - lm[8].x;
           const screenY = lm[8].y;
@@ -111,10 +111,10 @@ export function createGestureController({ video, camBox, gestureBtn, gestureTag,
               lastRainAt = now;
               lastActionAt = now;
               fingerHistory = [];
-              gestureTag.textContent = '☝️→ 右滑：两侧盛大五彩烟花！';
+              gestureTag.textContent = '☝️→ 右滑：两侧盛大冰蓝烟花！';
               handlers.onFirework();
             } else {
-              gestureTag.textContent = '☝️ 单指：左滑银河雨 · 右滑五彩烟花';
+              gestureTag.textContent = '☝️ 单指：左滑银河雨 · 右滑冰蓝烟花';
             }
           }
         } else {

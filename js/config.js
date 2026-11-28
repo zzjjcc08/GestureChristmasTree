@@ -4,75 +4,114 @@ export const TREE_BASE_Y = -5.4;
 export const TREE_HEIGHT = 16.0;
 export const TREE_BASE_R = 5.35;
 
+// 蓝白树身；主星独立金色，避免把雪花、照片和许愿效果染成金色。
 export const THEMES = {
   silver: {
-    name: '星海银钻',
-    sceneBg: '#040b1c',
-    bgTop: '#030816',
-    bgMid: '#091834',
-    bgBot: '#020610',
-    accent: '#b0e2ff',
-    titleGlow: 'rgba(150, 214, 255, 0.56)',
-    // 饱和度调柔约 20%，保留清透冰银亮泽
-    treeColors: ['#e8f6ff', '#b5e1ff', '#8dceff', '#74bdff', '#f2faff', '#9ed7ff', '#ffffff'],
-    seaCrest: '#ebf7ff',
-    seaMid: '#7bc0f7',
-    seaDeep: '#224b8f',
-    ribbonColor: '#e6f5ff',
-    starTint: '#eef8ff',
-    photoRim: '#b5e1ff',
+    name: '雪白星钻', sceneBg: '#020714',
+    bgTop: '#020714', bgMid: '#07152b', bgBot: '#01030a',
+    accent: '#9bd2ff', titleGlow: 'rgba(200, 232, 255, 0.48)',
+    treeColors: ['#ffffff', '#409ef5', '#e7f5ff', '#72bdff', '#ffffff', '#287edb', '#99ceff'],
+    seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
+    ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#ccecff',
   },
   champagne: {
-    name: '香槟金钻',
-    sceneBg: '#0b0906',
-    bgTop: '#090704',
-    bgMid: '#1c150c',
-    bgBot: '#050402',
-    accent: '#ffe394',
-    titleGlow: 'rgba(255, 222, 128, 0.58)',
-    // 饱和度调柔约 20%：高级轻奢淡香槟金钻，亮而不艳
-    treeColors: ['#ffecb3', '#ffd97d', '#ffe59e', '#f2c86b', '#fff5d6', '#fad887', '#ffe8a8'],
-    seaCrest: '#fff0bd',
-    seaMid: '#e8bf68',
-    seaDeep: '#664a1c',
-    ribbonColor: '#ffefc2',
-    starTint: '#ffe8a3',
-    photoRim: '#ffe394',
+    name: '冷白月光', sceneBg: '#020611',
+    bgTop: '#020611', bgMid: '#0b1729', bgBot: '#01030a',
+    accent: '#e3f4ff', titleGlow: 'rgba(200, 232, 255, 0.48)',
+    treeColors: ['#ffffff', '#b0dcff', '#ecf8ff', '#85c7fa', '#ffffff', '#c5e7ff', '#e4f4ff'],
+    seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
+    ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#e3f4ff',
   },
   rose: {
-    name: '玫瑰粉钻',
-    sceneBg: '#140811',
-    bgTop: '#12070f',
-    bgMid: '#260f21',
-    bgBot: '#090308',
-    accent: '#ffa3ce',
-    titleGlow: 'rgba(255, 148, 202, 0.60)',
-    // 饱和度调柔约 20%：柔嫩通透的樱花玫瑰粉钻，闪亮清雅
-    treeColors: ['#ffa3cf', '#ff80ba', '#ffc2e0', '#ff91c5', '#ffe2f0', '#f78abf', '#ffb5d9'],
-    seaCrest: '#ffcce5',
-    seaMid: '#f282b8',
-    seaDeep: '#6e244c',
-    ribbonColor: '#ffc2e0',
-    starTint: '#ffb5d9',
-    photoRim: '#ffa3ce',
+    name: '浅蓝冰晶', sceneBg: '#020817',
+    bgTop: '#020817', bgMid: '#081b35', bgBot: '#01040c',
+    accent: '#bde4ff', titleGlow: 'rgba(200, 232, 255, 0.48)',
+    treeColors: ['#edf8ff', '#66b8fa', '#ffffff', '#9bd3ff', '#d7eeff', '#7ac3ff', '#ffffff'],
+    seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
+    ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#bde4ff',
   },
   emerald: {
-    name: '祖母绿夜',
-    sceneBg: '#04110c',
-    bgTop: '#030e0a',
-    bgMid: '#08241a',
-    bgBot: '#020705',
-    accent: '#82f5c7',
-    titleGlow: 'rgba(105, 240, 186, 0.58)',
-    // 饱和度调柔约 20%：冰翠通透薄荷祖母绿钻
-    treeColors: ['#7ef5c5', '#52e0a7', '#adffde', '#42d198', '#d6ffed', '#ffeba6', '#6eebba'],
-    seaCrest: '#bdffe4',
-    seaMid: '#4ed19c',
-    seaDeep: '#15543c',
-    ribbonColor: '#bdffe4',
-    starTint: '#a3ffd9',
-    photoRim: '#82f5c7',
+    name: '霜白银河', sceneBg: '#010713',
+    bgTop: '#010713', bgMid: '#071a2d', bgBot: '#01030a',
+    accent: '#d7f2ff', titleGlow: 'rgba(200, 232, 255, 0.48)',
+    treeColors: ['#ffffff', '#9bdcff', '#e8faff', '#74c4f3', '#ffffff', '#bceaff', '#d9f2ff'],
+    seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
+    ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#d7f2ff',
   },
+};
+
+export const VISUAL_CONFIG = {
+  exposure: 1.02,
+  bloom: { strength: 0.38, radius: 0.35, threshold: 0.82 },
+};
+
+// Seconds: fall → ground pause → pull back → spiral rise → crown handoff.
+export const INTRO_CONFIG = {
+  emerge: 2.8,
+  fall: 6,
+  landing: 1.3,
+  pullback: 3.6,
+  rise: 8.8,
+  settle: 1.8,
+  startHeight: 44,
+  startX: 13,
+  curve: 3,
+  departure: 0.75, // Seconds of smooth departure, then constant arc-length speed.
+  cameraBrakeStart: 0.85, // Late camera braking keeps the accelerating star framed.
+  cameraHorizontalFollow: 0.9, // Keeps the opening star inside portrait view too.
+  cameraOpeningDrop: 9, // Start below the star, viewing a broad area of real sky.
+  cameraGroundPosition: [0, 1, 24],
+  cameraGroundTarget: [0, -4, 0],
+  cameraFinalPosition: [0, 7.2, 30.2],
+  cameraFinalTarget: [0, 4.7, 0],
+  spiralOpen: 0.15,
+  transition: { compress: 0.08, burst: 0, vortexStart: 0.85, vortexReady: 2.7, lift: 2.5, crown: 13.7, finish: 15.5 },
+};
+
+// World-space sky. Heights/widths are world units; angles and speeds are radians.
+export const AURORA = {
+  radius: 110, layers: 3, baseHeight: 35, layerRise: 1.4, height: 72,
+  floorHeight: 32.5, floorFeather: 0.8, // Fixed world-space lower boundary.
+  mint: '#58d7b1', blue: '#548ac9', violet: '#8f86c5',
+  intensity: 0.65, violetMix: 0.12, beamContrast: 0.78,
+  speed: 0.6, flowSpeed: 0.012, sway: 2,
+  folds: 75, fine: 220, decay: 3.5, rim: 0.42,
+  atmosphere: 0.008,
+  lowArcDepth: 0, lowArcAngle: 0.3, lowArcWidth: 0.65,
+};
+
+export const TREE_STYLE = { veilWhite: '#bbdfff', veilBlue: '#388fe6', spiralFraction: 0.28, turns: 4.25, auxiliaryTurns: 3, strands: 3, tierDepth: 0.075 };
+
+// Visual controls. Rates are per second; lengths are world units.
+export const INTRO_VISUAL = {
+  star: { size: 1.65, pulseHz: 1.25, pulseAmount: 0.14, rotation: 0.24, halo: 0.38, satellites: 64 },
+  trail: { rate: 520, life: 1.25, spread: 0.48, twinkleHz: 1.8 },
+  snow: {
+    // Constant world motion throughout the intro and ready view; camera creates relative motion.
+    speed: 1, wind: -0.08, sway: 0.25, flakeSize: 1.4, roundness: 28,
+    depth: {
+      nearFraction: 0.07, farFraction: 0.62,
+      farZ: [-32, -8], middleZ: [-8, 14], nearZ: [14, 28],
+      farSize: [2.8, 5], middleSize: [4.5, 8.5], nearSize: [9, 16],
+      farOpacity: 0.6, middleOpacity: 1, nearOpacity: 0.62,
+      nearSpeed: 1.12, farSpeed: 0.7, nearMaxPixels: 34,
+      fadeStart: 0.8, fadeEnd: 3.5, softness: 0.55,
+    },
+  },
+  groundSnow: { edgeVariation: 0.23, spread: 1.3, baseBrightness: 0.76, depositionTime: 5.5, relief: 0.2, settledFraction: 0.82, softFraction: 0.2, softSize: 15 },
+  impact: { count: 12000, radius: 9, contactHeight: 0.22, kick: 14.5, horizontalSpeed: 21, gravity: 10.5, drag: 0.9, contraction: 0.3, highFraction: 0.26, highVortexDelay: 0.65, arms: 4, turns: 1.8, rotation: 0.52 },
+};
+
+// Falling star only: independent layers; seconds, world units, radians/second.
+export const STAR_STYLE = { core: '#ffd46b', halo: '#e9a93b', particle: '#ffc24a', glint: '#ffe9a8' };
+
+export const FALLING_STAR = {
+  innerCount: 180, outerCount: 260, trailCapacity: 2800,
+  coreSize: 1.5, coreOpacity: 0.78, pulseHz: 1.15, pulseAmount: 0.065,
+  rotationSpeed: 0.3, wobble: 0.16, orbitSpeed: 1.15, drift: 0.17,
+  innerRadius: 0.42, outerRadius: 1.35, particleSize: 1.0,
+  haloStrength: 0.16, twinkleHz: 2.2,
+  emissionRate: 850, trailLife: 1.05, scatterRange: 1.8, scatterFraction: 0.22,
 };
 
 export const PHOTO_COUNT = 19;
@@ -101,7 +140,7 @@ export function buildTreeSandPositions(count) {
   const heights = new Float32Array(count);
   const isAccent = new Float32Array(count);
 
-  const spiralCount = Math.floor(count * 0.16);
+  const spiralCount = Math.floor(count * TREE_STYLE.spiralFraction);
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
@@ -109,18 +148,19 @@ export function buildTreeSandPositions(count) {
 
     if (i < spiralCount) {
       // 16%：紧贴树身盘旋 5.5 圈的细密星沙光带
-      const s = i / spiralCount;
+      const strand = i % TREE_STYLE.strands;
+      const s = Math.floor(i / TREE_STYLE.strands) / Math.ceil(spiralCount / TREE_STYLE.strands);
       h = s * 0.985;
       const coneR = (1 - h) * TREE_BASE_R + 0.08;
-      angleTree = h * Math.PI * 2 * 5.2 + (Math.random() - 0.5) * 0.24;
-      rTree = coneR * (1.02 + (Math.random() - 0.5) * 0.06);
-      isAccent[i] = Math.random() < 0.28 ? 1.0 : 0.35;
+      angleTree = h * Math.PI * 2 * TREE_STYLE.turns + strand*Math.PI*2/TREE_STYLE.strands + (Math.random() - 0.5) * 0.13;
+      rTree = coneR * (1.02 + (Math.random() - 0.5) * 0.07);
+      isAccent[i] = Math.random() < 0.16 ? 1.0 : 0.48;
     } else {
       // 84%：按圆锥表面积均匀采样的极细碎钻（外亮壳 + 内深核，层次立体不糊白）
       h = 1.0 - Math.pow(Math.random(), 0.56);
       const coneR = (1 - h) * TREE_BASE_R + 0.05;
       const isShell = Math.random() < 0.78;
-      const tierWave = 1.0 + 0.048 * Math.sin(h * Math.PI * 17.0);
+      const tierWave = 1.0 + TREE_STYLE.tierDepth * Math.sin(h * Math.PI * 23.0);
       const shell = isShell ? (0.85 + Math.random() * 0.17) : (Math.sqrt(Math.random()) * 0.82);
       rTree = coneR * shell * tierWave;
       angleTree = Math.random() * Math.PI * 2;

@@ -50,10 +50,11 @@ $('clearPhotosBtn').addEventListener('click', async () => {
 // 1. 鼠标/触控拖拽旋转与滚轮缩放
 let dragging = false, moved = false, lastX = 0, lastY = 0;
 container.addEventListener('pointerdown', (e) => {
+  if (app.isIntroActive) return;
   dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
 });
 window.addEventListener('pointermove', (e) => {
-  if (!dragging) return;
+  if (!dragging || app.isIntroActive) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
   app.ctrl.targetRotY += dx * 0.0065;
@@ -66,14 +67,18 @@ window.addEventListener('pointerup', (e) => {
 });
 container.addEventListener('wheel', (e) => {
   e.preventDefault();
+  if (app.isIntroActive) return;
   app.ctrl.targetZoom = Math.max(15, Math.min(40, app.ctrl.targetZoom + e.deltaY * 0.016));
 }, { passive: false });
 
 // 2. 四大主题、四大形态、重播点亮与钻石银河雨
 function selectShape(shapeKey, label) {
+  if (!app.setShape(shapeKey)) {
+    showToast('星星正在织成圣诞树，开场后即可切换形态');
+    return;
+  }
   document.querySelectorAll('#shapeGroup .pill').forEach((b) => b.classList.toggle('active', b.dataset.shape === shapeKey));
   document.querySelectorAll('[data-shape-quick]').forEach((b) => b.classList.toggle('active', b.dataset.shapeQuick === shapeKey));
-  app.setShape(shapeKey);
   if (label) showToast(`形态变换：${label}`);
 }
 
@@ -98,7 +103,7 @@ function triggerReplay() {
   if (photoOpen) closePolaroid();
   selectShape('tree');
   app.replayIntro();
-  showToast('银河缓缓绽开，领航星盘旋点亮圣诞树 ✦');
+  showToast('星星随雪落地，唤醒星海，再螺旋点亮圣诞树 ✦');
 }
 $('replayBtn').addEventListener('click', triggerReplay);
 $('replayDockBtn').addEventListener('click', triggerReplay);
@@ -311,7 +316,7 @@ $('fireworkBtn').addEventListener('click', () => {
   app.spawnFirework();
   setTimeout(() => app.spawnFirework(), 260);
   setTimeout(() => app.spawnFirework(), 560);
-  showToast('两侧多色碎钻烟花绽放 ✺');
+  showToast('两侧白蓝碎钻烟花绽放 ✺');
 });
 
 // 5. 音乐律动（三合一：八音盒 / 联动网易云外放实时收音 / 捕获网页内录音频 / 本地音频）
@@ -497,7 +502,7 @@ createGestureController({
   onToast: showToast,
   handlers: {
     isPhotoOpen: () => photoOpen,
-    isTypingPaused: () => polaroidCard.classList.contains('flipped') || !wishModal.hidden,
+    isTypingPaused: () => app.isIntroActive || polaroidCard.classList.contains('flipped') || !wishModal.hidden,
     onPalmSteer: (delta) => { app.ctrl.targetRotY += delta; },
     onPinchPhoto: nextSequentialPhoto,
     onClosePhoto: closePolaroid,
@@ -507,8 +512,11 @@ createGestureController({
       app.spawnFirework();
       setTimeout(() => app.spawnFirework(), 260);
       setTimeout(() => app.spawnFirework(), 540);
-      showToast('左右高空盛大五彩烟花绽放 ✺');
+      showToast('左右高空盛大冰蓝烟花绽放 ✺');
     },
     onDiamondRain: triggerRain,
   },
 });
+
+// Read-only scene status is also available to local preview tooling through this export.
+export { app };

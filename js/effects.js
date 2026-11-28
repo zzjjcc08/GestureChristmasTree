@@ -1,6 +1,6 @@
-// 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层五彩碎钻烟花与许愿星
+// 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层冰蓝碎钻烟花与许愿星
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES } from './config.js';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES, INTRO_VISUAL, STAR_STYLE } from './config.js';
 
 const GEM_SPARK_VERT = `
   attribute float aLife;
@@ -40,29 +40,29 @@ const GEM_SPARK_FRAG = `
   }
 `;
 
-// 四套主题通用的五颜六色高定三层碎钻烟花色盘（丰满绚丽、层次分明）
+// 四套主题通用的冰白浅蓝高定三层碎钻烟花色盘（丰满绚丽、层次分明）
 const RAINBOW_FIREWORKS = [
   {
-    outer: ['#ff5c9d', '#ffae52', '#ffe875', '#68f5d0', '#5ec8ff', '#c285ff'],
-    mid: ['#ff9ed4', '#ffd978', '#87e8ff', '#d4a6ff'],
-    core: ['#ffffff', '#fff2bd', '#ffd1eb'],
+    outer: ['#ffffff', '#edf8ff', '#cdeaff', '#f7fcff', '#b9dfff', '#ffffff'],
+    mid: ['#edf8ff', '#cdeaff', '#f7fcff', '#b9dfff'],
+    core: ['#ffffff', '#ffffff', '#edf8ff'],
   },
   {
-    outer: ['#5ec8ff', '#c285ff', '#ff64a8', '#ffbb5c', '#73ffd6'],
-    mid: ['#ffe875', '#ff99cc', '#82d4ff', '#b5f5ec'],
-    core: ['#ffffff', '#ffe6a8', '#d9f4ff'],
+    outer: ['#b9dfff', '#ffffff', '#cdeaff', '#f7fcff', '#b9dfff'],
+    mid: ['#cdeaff', '#ffffff', '#edf8ff', '#cdeaff'],
+    core: ['#ffffff', '#f7fcff', '#b9dfff'],
   },
   {
-    outer: ['#ff70a6', '#ffd166', '#6cf5c2', '#6ea8ff', '#d58cff', '#ff9770'],
-    mid: ['#fff099', '#ffaad5', '#96e6ff', '#c8b6ff'],
-    core: ['#ffffff', '#fff7d1', '#ffd6f0'],
+    outer: ['#ffffff', '#edf8ff', '#cdeaff', '#f7fcff', '#b9dfff', '#ffffff'],
+    mid: ['#edf8ff', '#cdeaff', '#f7fcff', '#b9dfff'],
+    core: ['#ffffff', '#ffffff', '#edf8ff'],
   },
 ];
 
 // 右滑「地起极光星潮升空」梦幻极光流光色盘
-const AURORA_COLORS = ['#6ef7d8', '#68c8ff', '#b99cff', '#ff9ed8', '#e8f9ff', '#ffffff'];
+const AURORA_COLORS = ['#cdeaff', '#f7fcff', '#b9dfff', '#ffffff', '#edf8ff', '#ffffff'];
 
-function createSparkPool(parent, maxCount, dpr) {
+function createSparkPool(parent, maxCount, dpr, twinkleHz = null) {
   const pos = new Float32Array(maxCount * 3);
   const vel = new Float32Array(maxCount * 3);
   const col = new Float32Array(maxCount * 3);
@@ -80,11 +80,14 @@ function createSparkPool(parent, maxCount, dpr) {
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
 
   const mat = new THREE.ShaderMaterial({
-    vertexShader: GEM_SPARK_VERT, fragmentShader: GEM_SPARK_FRAG,
+    vertexShader: twinkleHz === null ? GEM_SPARK_VERT : GEM_SPARK_VERT.replace('uTime * 9.0', `uTime * ${(twinkleHz * Math.PI * 2).toFixed(5)}`), fragmentShader: GEM_SPARK_FRAG,
     uniforms: { uTime: { value: 0 }, uPixelRatio: { value: dpr } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true,
   });
-  parent.add(new THREE.Points(geo, mat));
+  const sparkPoints = new THREE.Points(geo, mat);
+  // Recycled particles travel beyond their initial (empty) bounding sphere.
+  sparkPoints.frustumCulled = false;
+  parent.add(sparkPoints);
 
   const tmpC = new THREE.Color();
   function spawnOne(x, y, z, vx, vy, vz, hex, sz, dur) {
@@ -132,16 +135,30 @@ export function createStarEffects(root, scene, starTex) {
 
   // 1. 领航星主体 + 碎钻炸裂火花池
   const leadSpriteMat = new THREE.SpriteMaterial({
-    map: starTex, color: 0xffffff, transparent: true, opacity: 1,
+    map: starTex, color: STAR_STYLE.core, transparent: true, opacity: 1,
     blending: THREE.AdditiveBlending, depthWrite: false,
   });
   const leadSprite = new THREE.Sprite(leadSpriteMat);
   leadSprite.scale.set(2.4, 2.4, 1);
   root.add(leadSprite);
 
-  const leadPool = createSparkPool(root, 900, dpr);
+  const leadPool = createSparkPool(root, 2200, dpr, INTRO_VISUAL.trail.twinkleHz);
+  const haloMat = leadSpriteMat.clone();
+  haloMat.color.set(STAR_STYLE.halo);
+  const halo = new THREE.Sprite(haloMat);
+  root.add(halo);
+  const satelliteCount = INTRO_VISUAL.star.satellites;
+  const satellitePositions = new Float32Array(satelliteCount * 3);
+  const satelliteGeo = new THREE.BufferGeometry();
+  satelliteGeo.setAttribute('position', new THREE.BufferAttribute(satellitePositions, 3));
+  const satellites = new THREE.Points(satelliteGeo, new THREE.PointsMaterial({
+    color: STAR_STYLE.glint, size: 0.055, map: starTex, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+  }));
+  root.add(satellites);
+  let previousLead = null, trailBudget = 0;
 
-  function emitSparkBurst(x, y, z, count, speedMul = 1.0, upward = 0.0) {
+  function emitSparkBurst(x, y, z, count, speedMul = 1.0, upward = 0.0, lifeScale = 1) {
     const palette = THEMES[activeThemeKey].treeColors;
     for (let k = 0; k < count; k++) {
       const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
@@ -149,25 +166,61 @@ export function createStarEffects(root, scene, starTex) {
       leadPool.spawnOne(
         x + (Math.random() - 0.5) * 0.14, y + (Math.random() - 0.5) * 0.14, z + (Math.random() - 0.5) * 0.14,
         Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp * 0.85 + upward, Math.sin(v) * Math.sin(u) * sp,
-        palette[Math.floor(Math.random() * palette.length)], 2.4 + Math.random() * 4.8, 0.65 + Math.random() * 0.9
+        palette[Math.floor(Math.random() * palette.length)], 2.4 + Math.random() * 4.8, (0.65 + Math.random() * 0.9) * lifeScale
       );
     }
   }
 
-  function resetTrail() { leadPool.clear(); leadSprite.visible = false; }
+  function resetTrail() { leadPool.clear(); leadSprite.visible = halo.visible = satellites.visible = false; previousLead = null; trailBudget = 0; }
 
-  function updateLeadStar(p, visible, fadeOut, emitNow) {
-    leadSprite.visible = visible;
+  function updateLeadStar(p, visible, fadeOut, emitNow, position = null, trailLifeScale = 1, time = 0, dt = 0) {
+    leadSprite.visible = halo.visible = satellites.visible = visible;
     if (!visible) return;
     const h = Math.max(0, Math.min(1, p));
     const y = TREE_BASE_Y + h * (TREE_HEIGHT + 0.52);
     const r = Math.max(0, (1 - h) * (TREE_BASE_R * 1.07));
     const angle = h * Math.PI * 2 * 5.5;
-    const x = Math.cos(angle) * r, z = Math.sin(angle) * r;
-    leadSprite.position.set(x, y, z);
-    leadSpriteMat.opacity = fadeOut;
-    leadSprite.scale.setScalar(2.0 + 0.9 * Math.sin(h * Math.PI));
-    if (emitNow) emitSparkBurst(x, y, z, 11, 1.05, 0.25);
+    const x = position ? position[0] : Math.cos(angle) * r;
+    const z = position ? position[2] : Math.sin(angle) * r;
+    const starY = position ? position[1] : y;
+    leadSprite.position.set(x, starY, z);
+    const cfg = INTRO_VISUAL.star, trail = INTRO_VISUAL.trail;
+    const pulse = 1 + cfg.pulseAmount * Math.sin(time * Math.PI * 2 * cfg.pulseHz);
+    const shimmer = 0.88 + 0.12 * Math.sin(time * 17.3) * Math.sin(time * 11.7);
+    leadSpriteMat.opacity = fadeOut * shimmer;
+    leadSpriteMat.rotation = time * cfg.rotation + Math.sin(time * 1.7) * 0.12;
+    leadSprite.scale.setScalar(cfg.size * pulse);
+    halo.position.copy(leadSprite.position);
+    halo.scale.setScalar(cfg.size * (2.1 + 0.12 * Math.sin(time * 2.3)));
+    haloMat.opacity = cfg.halo * fadeOut * (0.8 + 0.2 * Math.sin(time * 3.1));
+    haloMat.rotation = -time * 0.13;
+    satellites.position.copy(leadSprite.position);
+    satellites.material.opacity = fadeOut;
+    for (let i = 0; i < satelliteCount; i++) {
+      const a = i * 2.39996 + time * (0.65 + (i % 5) * 0.09);
+      const r = (0.2 + (i % 13) / 13 * 0.55) * (0.85 + 0.15 * Math.sin(time * 4 + i));
+      satellitePositions[i * 3] = Math.cos(a) * r;
+      satellitePositions[i * 3 + 1] = Math.sin(a * 1.3) * r * 0.7;
+      satellitePositions[i * 3 + 2] = Math.sin(a) * r;
+    }
+    satelliteGeo.attributes.position.needsUpdate = true;
+    if (emitNow && dt > 0) {
+      trailBudget += dt * trail.rate;
+      const count = Math.floor(trailBudget); trailBudget -= count;
+      const prev = previousLead || [x, starY, z];
+      for (let i = 0; i < count; i++) {
+        const f = (i + Math.random()) / Math.max(1, count);
+        const spread = trail.spread;
+        const scatter = Math.random() < 0.2 ? 0.5 : 0.10;
+        leadPool.spawnOne(prev[0] + (x-prev[0])*f + (Math.random()-0.5)*scatter,
+          prev[1]+(starY-prev[1])*f + (Math.random()-0.5)*scatter,
+          prev[2]+(z-prev[2])*f + (Math.random()-0.5)*scatter,
+          (Math.random()-0.65)*spread, 0.1+Math.random()*spread, (Math.random()-0.5)*spread,
+          i % 4 ? STAR_STYLE.glint : STAR_STYLE.particle, 1.7+Math.random()*4.2,
+          trail.life * (0.45+Math.random()*0.75) * trailLifeScale);
+      }
+    }
+    previousLead = [x, starY, z];
   }
 
   // 2. 单指左滑：天降「碎钻银河流星雨」（星沙长尾）
@@ -210,7 +263,7 @@ export function createStarEffects(root, scene, starTex) {
     streams.forEach((st) => { if (!st.active) respawnStream(st, true); });
   }
 
-  // 4. 超大丰满层层叠叠「五颜六色三层高定碎钻牡丹烟花」（520 颗/朵，画面左右高空盛大绽放，4 主题通用）
+  // 4. 超大丰满层层叠叠「冰白浅蓝三层高定碎钻牡丹烟花」（520 颗/朵，画面左右高空盛大绽放，4 主题通用）
   const fwPool = createSparkPool(scene, 7200, dpr);
   let fwSideToggle = -1;
 
@@ -223,7 +276,7 @@ export function createStarEffects(root, scene, starTex) {
     }
     const pal = RAINBOW_FIREWORKS[Math.floor(Math.random() * RAINBOW_FIREWORKS.length)];
 
-    // 第一层：超大丰满五彩外牡丹花冠（240 颗，高初速大半径 + 漫长绚丽拖坠）
+    // 第一层：超大丰满冰蓝外牡丹花冠（240 颗，高初速大半径 + 漫长绚丽拖坠）
     for (let i = 0; i < 240; i++) {
       const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
       const sp = 6.6 + Math.random() * 4.2;
@@ -348,13 +401,20 @@ export function createStarEffects(root, scene, starTex) {
     }
   }
 
+  function resetIntroEffects() {
+    resetTrail(); rainPool.clear(); fwPool.clear();
+    rainRemaining = 0; auroraRemaining = 0;
+    meteors.forEach((m) => { m.active = false; });
+    streams.forEach((st) => { st.active = false; });
+  }
+
   function setEffectTheme(key, th) {
     activeThemeKey = key;
-    leadSpriteMat.color.set(th.starTint);
+    leadSpriteMat.color.set(STAR_STYLE.core);
   }
 
   return {
-    resetTrail, updateLeadStar, emitSparkBurst,
+    resetTrail, resetIntroEffects, updateLeadStar, emitSparkBurst,
     triggerDiamondRain, triggerAuroraRise, spawnFirework, launchWishStar,
     updateTransients, setEffectTheme,
   };

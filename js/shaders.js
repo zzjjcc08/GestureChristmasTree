@@ -7,12 +7,17 @@ export const TREE_SAND_VERT = `
   attribute float aSize;
   attribute float aPhase;
   attribute float aBirth;
+  attribute vec3 aScatter;
   attribute float aHeight;
   attribute float aAccent;
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uGrow;
   uniform float uSweep;
+  uniform float uPresence;
+  uniform float uVortex;
+  uniform float uTurn;
+  uniform vec3 uGround;
   uniform float uBeat;
   varying vec3 vColor;
   varying float vAlpha;
@@ -24,28 +29,30 @@ export const TREE_SAND_VERT = `
     vAccent = aAccent;
 
     // 领航星盘旋飞过当前高度时，粒子从星轨柔和展开并闪过一抹生机微光
-    float reveal = smoothstep(aBirth - 0.045, aBirth + 0.025, uGrow);
+    float reveal = smoothstep(aBirth - 0.018, aBirth + 0.045, uGrow);
     float birthPop = sin(clamp((uGrow - (aBirth - 0.045)) / 0.09, 0.0, 1.0) * 3.14159);
-    vec3 pos = position;
-    if (reveal < 0.999) {
-      float swirl = (1.0 - reveal) * 1.4;
-      float cs = cos(swirl), sn = sin(swirl);
-      pos.xz = mat2(cs, -sn, sn, cs) * (pos.xz * (0.35 + 0.65 * reveal));
-      pos.y -= (1.0 - reveal) * 0.45;
-    }
+    // A visible field of loose dust travels into the original tree coordinates.
+    float gather = uGrow >= 0.999 ? 1.0 : smoothstep(aBirth - 0.085, aBirth + 0.035, uGrow);
+    float groundR = 0.35 + sqrt(fract(aPhase * 17.13)) * uGround.x * 1.25;
+    float arm = floor(fract(aPhase * 9.7) * uGround.y);
+    float groundA = arm * 6.283185 / uGround.y + groundR / uGround.x * 6.283185 * uGround.z + uTurn;
+    vec3 loose = vec3(cos(groundA)*groundR, -5.35+sin(aPhase)*0.08, sin(groundA)*groundR);
+    float expanding = mix(0.65, 1.0, uVortex);
+    loose.xz *= expanding;
+    vec3 pos = mix(loose, position, gather);
 
     // 落定瞬间从树顶滑落树底的柔和光波
     float sweepBand = exp(-pow((aHeight - (1.0 - uSweep)) * 7.5, 2.0)) * step(0.001, uSweep) * step(uSweep, 1.15);
 
-    float twinkle = 0.55 + 0.45 * sin(uTime * (1.8 + aAccent * 2.8) + aPhase);
-    float glint = pow(max(0.0, sin(uTime * (2.4 + aAccent * 3.8) + aPhase * 1.7)), 12.0);
+    float twinkle = 0.55 + 0.45 * sin(uTime * (1.3 + aAccent * 1.9) + aPhase);
+    float glint = pow(max(0.0, sin(uTime * (1.8 + aAccent * 2.7) + aPhase * 1.7)), 12.0);
     vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75 + uBeat * 0.3, 0.0, 1.25);
-    vAlpha = reveal * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
+    vAlpha = uPresence * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float maxPx = aAccent > 0.7 ? 15.0 : 5.8;
     float baseSz = aSize * (0.94 + 0.36 * twinkle + vFlash * 0.38) * uPixelRatio;
-    gl_PointSize = reveal > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z)), 1.35, maxPx) : 0.0;
+    gl_PointSize = uPresence > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z)), 1.35, maxPx) : 0.0;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -106,7 +113,7 @@ export const SEA_VERT = `
 
     // 银河由中心漩涡慢慢旋转绽开，前锋带一抹银白苏醒柔光
     float revealEdge = uSeaReveal * 28.5;
-    float revealed = smoothstep(aRadius - 3.2, aRadius + 0.6, revealEdge);
+    float revealed = smoothstep(aRadius - 3.2, aRadius + 0.6, revealEdge) * smoothstep(0.0, 0.05, uSeaReveal);
     float swirlAngle = (1.0 - revealed) * 1.15;
     float cs = cos(swirlAngle), sn = sin(swirlAngle);
     pos.xz = mat2(cs, -sn, sn, cs) * (pos.xz * (0.62 + 0.38 * revealed));

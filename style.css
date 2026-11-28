@@ -4,9 +4,9 @@
   --bg-bot: #02050d;
   --glass: rgba(8, 16, 34, 0.42);
   --glass-border: rgba(190, 224, 255, 0.18);
-  --text-main: #eef5ff;
+  --text-main: #f5fbff;
   --text-sub: rgba(214, 232, 255, 0.6);
-  --accent: #b7e4ff;
+  --accent: #ccecff;
   --accent-soft: rgba(165, 218, 255, 0.16);
   --title-glow: rgba(155, 215, 255, 0.45);
 }
@@ -377,3 +377,16 @@ html, body {
   .dock { top: auto; bottom: 72px; right: 12px; left: 12px; width: auto; transform: none; max-height: 40vh; overflow-y: auto; }
   .dock.ui-hidden { transform: translateY(20px); }
 }
+
+/* Keep the opening focused on the descending star; controls return gradually. */
+html[data-intro-phase="emerge"] .top-header,
+html[data-intro-phase="emerge"] .sub-title,
+html[data-intro-phase="fall"] .top-header,
+html[data-intro-phase="landing"] .top-header,
+html[data-intro-phase="fall"] .sub-title,
+html[data-intro-phase="landing"] .sub-title,
+html[data-intro-phase="pullback"] .sub-title { opacity: 0; }
+html[data-intro-phase="emerge"] .bottom-bar,
+html[data-intro-phase="fall"] .bottom-bar,
+html[data-intro-phase="landing"] .bottom-bar { opacity: 0.25; }
+.bottom-bar { transition: opacity 1.2s ease; }
