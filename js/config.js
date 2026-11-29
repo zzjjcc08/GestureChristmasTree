@@ -57,6 +57,13 @@ export const INTRO_CONFIG = {
   startX: 13,
   curve: 3,
   departure: 0.75, // Seconds of smooth departure, then constant arc-length speed.
+  entry: {
+    // Build the luminous head/tail offscreen, then enter through the RIGHT edge.
+    // A lower, wider start avoids clipping the top and looking like an aurora reveal.
+    start: 1.25, join: 3.75, startPosition: [36, 49, 1],
+    startVelocity: [-14, -3, -0.6], revealDuration: 0.18,
+    jitterAmplitude: 0.11, jitterHz: 2.3,
+  },
   cameraBrakeStart: 0.85, // Late camera braking keeps the accelerating star framed.
   cameraHorizontalFollow: 0.9, // Keeps the opening star inside portrait view too.
   cameraOpeningDrop: 9, // Start below the star, viewing a broad area of real sky.
@@ -64,6 +71,20 @@ export const INTRO_CONFIG = {
   cameraGroundTarget: [0, -4, 0],
   cameraFinalPosition: [0, 7.2, 30.2],
   cameraFinalTarget: [0, 4.7, 0],
+  cameraFollow: {
+    entryFollowStrength: 0.15, followBlendDuration: 1.1,
+    positionSmoothTime: 0.45, targetSmoothTime: 0.30,
+    velocitySmoothTime: 0.16, rotationSmoothTime: 0.12,
+    maxPositionSpeed: 16, maxTargetSpeed: 20,
+    leadTime: 0.25, maxLeadDistance: 2,
+    // Fractions of the viewport, measured from the left/top. Not a hard lock.
+    screenAnchor: [0.66, 0.30], entryAnchor: [0.86, 0.29],
+    dollyAmount: 0.8, landingBlendDuration: 0.95,
+    // Both landscape and portrait see the meteor cross the edge before pursuit.
+    trackingStart: 3.1, trackingDuration: 1.1,
+    deadZone: [0.035, 0.045], softZone: [0.14, 0.16],
+    maxRotationSpeed: 0.65,
+  },
   spiralOpen: 0.15,
   transition: { compress: 0.08, burst: 0, vortexStart: 0.85, vortexReady: 2.7, lift: 2.5, crown: 13.7, finish: 15.5 },
 };
@@ -106,12 +127,13 @@ export const INTRO_VISUAL = {
 export const STAR_STYLE = { core: '#ffd46b', halo: '#e9a93b', particle: '#ffc24a', glint: '#ffe9a8' };
 
 export const FALLING_STAR = {
-  innerCount: 180, outerCount: 260, trailCapacity: 2800,
+  innerCount: 180, outerCount: 260, trailCapacity: 5400,
   coreSize: 1.5, coreOpacity: 0.78, pulseHz: 1.15, pulseAmount: 0.065,
   rotationSpeed: 0.3, wobble: 0.16, orbitSpeed: 1.15, drift: 0.17,
   innerRadius: 0.42, outerRadius: 1.35, particleSize: 1.0,
   haloStrength: 0.16, twinkleHz: 2.2,
-  emissionRate: 850, trailLife: 1.05, scatterRange: 1.8, scatterFraction: 0.22,
+  emissionRate: 1500, trailLife: 1.8, scatterRange: 2.4, scatterFraction: 0.28,
+  velocityStretch: 0.16, ribbonSpread: 0.32, driftStrength: 0.9,
 };
 
 export const PHOTO_COUNT = 19;

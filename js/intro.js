@@ -37,6 +37,24 @@ function descentPosition(fall, config) {
     mix(config.startHeight,TREE_BASE_Y,fall),-Math.sin(fall*Math.PI)*2];
 }
 
+// Incoming meteor joins the original descent with matching position and velocity.
+// Camera follows the unperturbed subject so small flight tremors do not shake it.
+function incomingPosition(t, config) {
+  const e=config.entry, duration=e.join-e.start;
+  const u=clamp((t-e.start)/duration);
+  const at=time=>descentPosition(sampleDescent((time-config.emerge)/config.fall,config),config);
+  const end=at(e.join), before=at(e.join-0.001), after=at(e.join+0.001);
+  const velocity=end.map((_,i)=>(after[i]-before[i])/0.002);
+  // Quintic Hermite: continuous acceleration at the descent handoff too.
+  const acceleration=end.map((v,i)=>(after[i]-2*v+before[i])/0.000001);
+  return end.map((p,i)=>{
+    const a=e.startPosition[i], b=e.startVelocity[i]*duration, c=0;
+    const d=p-a-b, v=velocity[i]*duration-b, acc=acceleration[i]*duration*duration;
+    const c3=10*d-4*v+acc/2, c4=-15*d+7*v-acc, c5=6*d-3*v+acc/2;
+    return a+b*u+c*u*u+c3*u**3+c4*u**4+c5*u**5;
+  });
+}
+
 export function introBoundaries(config = INTRO_CONFIG) {
   const revealed = config.emerge;
   const landed = revealed + config.fall;
@@ -65,11 +83,17 @@ export function sampleIntro(time, config = INTRO_CONFIG) {
   const radius = TREE_BASE_R * 1.07;
   const landing = [0, TREE_BASE_Y, 0];
   const falling = descentPosition(fall, config);
+  const cameraSubject=t<config.entry.join ? incomingPosition(t,config) : falling;
+  const entryU=clamp((t-config.entry.start)/(config.entry.join-config.entry.start));
+  const tremor=config.entry.jitterAmplitude*Math.sin(entryU*Math.PI)**4;
+  const flightPosition=cameraSubject.map((v,i)=>v+tremor*(
+    Math.sin((t-config.entry.start)*config.entry.jitterHz*6.283+i*1.8)
+    +0.3*Math.sin((t-config.entry.start)*config.entry.jitterHz*10.7+i*2.1)));
   const angle = grow * Math.PI * 2 * TREE_STYLE.turns;
   const opening = smooth(grow / config.spiralOpen);
   const spiral = [Math.cos(angle) * (1 - grow) * radius * opening,
     TREE_BASE_Y + grow * (TREE_HEIGHT + 0.52), Math.sin(angle) * (1 - grow) * radius * opening];
-  const starPosition = t < b.landed ? falling : t < b.rise ? landing : spiral;
+  const starPosition = t < b.landed ? flightPosition : t < b.rise ? landing : spiral;
   // Only the camera brakes: the star keeps its impact speed independently.
   const brake = config.cameraBrakeStart;
   const brakeT = clamp((progress-brake)/(1-brake));
@@ -94,8 +118,9 @@ export function sampleIntro(time, config = INTRO_CONFIG) {
   const phase = t < b.revealed ? 'emerge' : t < b.landed ? 'fall' : t < b.pullback ? 'landing'
     : t < b.rise ? 'pullback' : t < b.crowned ? 'rise' : t < b.end ? 'settle' : 'ready';
   return {
-    time: t, descentTime, starReveal: smooth((t-0.65)/(config.emerge-0.65)), phase, active: t < b.end, boundaries: b,
-    starPosition, cameraPosition, cameraTarget, grow,
+    time: t, descentTime, starReveal: smooth((t-config.entry.start)/config.entry.revealDuration), phase, active: t < b.end, boundaries: b,
+    starFlying: t>=config.entry.start && t<b.landed,
+    cameraSubject, starPosition, cameraPosition, cameraTarget, grow,
     impactAge: hit,
     vortex: smooth((hit - config.transition.vortexStart) / (config.transition.vortexReady-config.transition.vortexStart)),
     seaReveal: smooth((hit - 1.0) / 4.5),

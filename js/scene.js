@@ -16,6 +16,7 @@ import {
 } from './veil.js';
 import { createStarEffects } from './effects.js';
 import { sampleIntro, introBoundaries } from './intro.js';
+import { createIntroCamera } from './intro-camera.js';
 import { createIntroSnow } from './intro-snow.js';
 import { createFallingStar } from './falling-star.js';
 import { createAurora } from './aurora.js';
@@ -209,6 +210,13 @@ export function createStarlightScene(container, onPhotoClick) {
   let activeTheme = 'silver', activeShape = 'tree', introTime = 0, introLandedBurst = false;
   let introFrame = sampleIntro(0), arrivalBurst = false;
   let treeSpin = 0;
+  const introCamera = createIntroCamera();
+  const cameraAimMatrix = new THREE.Matrix4();
+  const cameraAim = new THREE.Vector3();
+  const cameraOriginalPosition = new THREE.Vector3();
+  const cameraFollowQuaternion = new THREE.Quaternion();
+  const cameraOriginalQuaternion = new THREE.Quaternion();
+  let cameraFollowInitialized = false;
 
   function replayIntro() {
     introTime = 0;
@@ -216,6 +224,8 @@ export function createStarlightScene(container, onPhotoClick) {
     introLandedBurst = false;
     arrivalBurst = false;
     introFrame = sampleIntro(0);
+    introCamera.reset(camera.aspect, camera.fov);
+    cameraFollowInitialized = false;
     ctrl.rotX = ctrl.targetRotX = 0.02;
     ctrl.rotY = ctrl.targetRotY = 0;
     ctrl.zoom = ctrl.targetZoom = 30.2;
@@ -405,8 +415,24 @@ export function createStarlightScene(container, onPhotoClick) {
     root.rotation.set(introTime < introFrame.boundaries.rise ? 0 : 0.02 * Math.min(1, grow * 4), treeSpin, 0);
     seaPoints.rotation.y = elapsed * 0.045;
     if (introFrame.active) {
-      camera.position.fromArray(introFrame.cameraPosition);
-      camera.lookAt(...introFrame.cameraTarget);
+      const followFrame = introCamera.update(introFrame, camera.aspect, camera.fov);
+      camera.position.fromArray(followFrame.cameraPosition);
+      cameraAim.fromArray(followFrame.cameraTarget);
+      cameraAimMatrix.lookAt(camera.position, cameraAim, camera.up);
+      const desiredQuaternion = cameraOriginalQuaternion.setFromRotationMatrix(cameraAimMatrix);
+      if (!cameraFollowInitialized) {
+        cameraFollowQuaternion.copy(desiredQuaternion);
+        cameraFollowInitialized = true;
+      } else {
+        const angle=cameraFollowQuaternion.angleTo(desiredQuaternion);
+        const response=1-Math.exp(-dt/INTRO_CONFIG.cameraFollow.rotationSmoothTime);
+        cameraFollowQuaternion.slerp(desiredQuaternion, Math.min(response,INTRO_CONFIG.cameraFollow.maxRotationSpeed*dt/Math.max(angle,1e-8)));
+      }
+      cameraOriginalPosition.fromArray(introFrame.cameraPosition);
+      cameraAim.fromArray(introFrame.cameraTarget);
+      cameraAimMatrix.lookAt(cameraOriginalPosition, cameraAim, camera.up);
+      cameraOriginalQuaternion.setFromRotationMatrix(cameraAimMatrix);
+      camera.quaternion.copy(cameraOriginalQuaternion).slerp(cameraFollowQuaternion, followFrame.followWeight);
     } else {
       // Existing drag/hand inputs now orbit the camera through the whole scene.
       // Inverse rotation preserves the original drag direction.

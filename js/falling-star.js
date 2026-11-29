@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FALLING_STAR as cfg, STAR_STYLE } from './config.js';
+import { FALLING_STAR as cfg, STAR_STYLE, INTRO_CONFIG } from './config.js';
 
 // Project-local implementation: independent attributes, orbit drift and lifetime envelopes.
 // References (concepts only, no third-party code copied): see MODIFICATIONS.md.
@@ -48,7 +48,7 @@ export function createFallingStar(root, starTexture) {
   function reset(){age.fill(100);alphas.fill(0);cursor=0;budget=0;previous=null;group.visible=points.visible=false;}
   reset();
   return { reset, update(frame,dt){
-    const t=frame.time,falling=frame.phase==='fall';
+    const t=frame.time,falling=frame.starFlying;
     const reveal=frame.starReveal;
     const fade=(1-smooth((t-frame.boundaries.landed)/0.35))*reveal;
     group.visible=fade>0; points.visible=t<frame.boundaries.landed+cfg.trailLife*1.5;
@@ -68,22 +68,26 @@ export function createFallingStar(root, starTexture) {
       positions[i*3+1]=y+Math.sin(a*(0.75+random[j+3]*0.5))*radius*0.72+drift*0.5;
       positions[i*3+2]=z+Math.sin(a)*radius*(0.4+0.6*random[j+2]);
       sizes[i]=cfg.particleSize*(inner?1.1+random[j]*2:1.6+random[j]*3.8);
-      const particleReveal=smooth((t-0.35-random[j+2]*0.5)/1.4);
+      const particleReveal=reveal*smooth((t-INTRO_CONFIG.entry.start-random[j+2]*0.15)/0.35);
       alphas[i]=(1-smooth((t-frame.boundaries.landed)/0.35))*particleReveal*(inner?0.4:0.6)*(0.4+random[j+3]*0.6);
     }
     if(falling){
-      budget+=dt*cfg.emissionRate*(0.8+0.2*Math.sin(t*7.1));
+      const travel=previous ? [x,y,z].map((v,i)=>(v-previous[i])/Math.max(dt,0.001)) : [0,0,0];
+      const speed=Math.hypot(...travel);
+      const speedFactor=Math.min(1.45,0.65+speed/16);
+      budget+=dt*cfg.emissionRate*speedFactor*(0.92+0.08*Math.sin(t*7.1));
       const n=Math.floor(budget);budget-=n;const prev=previous||[x,y,z];
       for(let k=0;k<n;k++){
         const slot=cursor++%cfg.trailCapacity,i=orbitCount+slot,j=i*4,f=(k+Math.random())/n;
-        const scattered=random[j]<cfg.scatterFraction,spread=scattered?cfg.scatterRange:0.22;
+        const scattered=random[j]<cfg.scatterFraction,spread=scattered?cfg.scatterRange:cfg.ribbonSpread;
         for(let axis=0;axis<3;axis++){
           const now=[x,y,z][axis];
           positions[i*3+axis]=prev[axis]+(now-prev[axis])*f+(Math.random()-0.5)*spread;
-          velocity[slot*3+axis]=(Math.random()-0.5)*spread*(scattered?2.8:1.2);
+          velocity[slot*3+axis]=(Math.random()-0.5)*spread*(scattered?2.4:1.2)
+            -travel[axis]*cfg.velocityStretch*(0.15+random[j+1]*0.85);
         }
         velocity[slot*3]-=0.35;velocity[slot*3+1]+=0.35;
-        age[slot]=0;lifetime[slot]=cfg.trailLife*(0.45+Math.random()*0.8);
+        age[slot]=dt*(1-f);lifetime[slot]=cfg.trailLife*(0.55+Math.random()*0.65);
         sizes[i]=cfg.particleSize*(scattered?2+Math.random()*4:1+Math.random()*3.5);
       }
     }
@@ -93,8 +97,8 @@ export function createFallingStar(root, starTexture) {
       alphas[i]=remaining*remaining;
       if(remaining<=0)continue;
       const a=phases[i];
-      velocity[slot*3]+=Math.sin(t*2.7+a)*dt*0.8;
-      velocity[slot*3+2]+=Math.cos(t*2.1+a)*dt*0.8;
+      velocity[slot*3]+=Math.sin(t*2.7+a)*dt*cfg.driftStrength;
+      velocity[slot*3+2]+=Math.cos(t*2.1+a)*dt*cfg.driftStrength;
       for(let axis=0;axis<3;axis++){
         velocity[slot*3+axis]*=Math.exp(-dt*0.7);
         positions[i*3+axis]+=velocity[slot*3+axis]*dt;
