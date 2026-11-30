@@ -1,42 +1,52 @@
 // 星钻圣诞树 · 四大珠宝色盘、高密极细星沙与银河涟漪星海坐标生成器
 
 export const TREE_BASE_Y = -5.4;
-export const TREE_HEIGHT = 16.0;
-export const TREE_BASE_R = 5.35;
+export const TREE_HEIGHT = 17.6;
+export const TREE_BASE_R = 7.2;
 
 export const WINTER_LANDSCAPE = {
-  groundRadius: 165, groundSegments: 144, groundDrop: 0.68,
+  groundRadius: 165, groundSegments: 220, mobileGroundSegments: 128, groundDrop: 0.68,
   clearingRadius: 14, hillHeight: 3.1,
-  snowShadow: '#172f4a', snowLight: '#7592ad', clearingLight: '#273e57',
+  snowShadow: '#5e7a94', snowLight: '#b2c5d5', clearingLight: '#94aec4',
+  snowBumpScale: 0.065, snowTextureRepeat: 28, snowTextureSize: 512,
+  snowDriftAmplitude: 0.32, snowDriftScale: 0.11,
+  snowDetailLight: 0.24,
+  ridges: [
+    { radius: 94, width: 10, height: 16.1, frequency: 0.006, phase: 13.7, color: '#08121e' },
+    { radius: 101, width: 7, height: 20.7, frequency: 0.005, phase: 47.1, color: '#0a1825' },
+    { radius: 107, width: 5, height: 25.3, frequency: 0.004, phase: 81.3, color: '#0e1e2c' },
+  ],
   forestInnerRadius: 58, forestOuterRadius: 97, forestCount: 430,
-  pineHeight: [3.0, 10.6], pineDark: '#03060b', pineEdge: '#0a121b',
-  distantForest: { inner: 94, outer: 119, count: 380, height: [2.7, 7.6], dark: '#0a1019', light: '#192330' },
-  horizonHaze: '#213750', horizonHazeStrength: 0.55,
+  pineHeight: [3.0, 10.6], pineDark: '#050c15', pineEdge: '#142a39',
+  distantForest: { inner: 88, outer: 98, count: 380, height: [2.7, 7.6], dark: '#0b1b29', light: '#1c3547' },
+  horizonHaze: '#102b3c', horizonHazeStrength: 0.32,
 };
 
 // 地面粒子雪：世界单位/秒。数量修改后刷新；运动由 GPU 计算。
 export const GROUND_SNOW = {
   seed: 20261130, desktopCount: 72000, mobileCount: 28000, mobileWidth: 768,
+  impactExtraCount: 2000, mobileImpactExtraCount: 800,
   nearRadius: 42, radius: 145, distantDensity: 0.025,
   thickness: 0.9, relief: 0.24, grainDepth: 0.28,
   white: '#f0faff', blue: '#afd9f4', opacity: 0.74,
-  size: [0.08, 0.21], maxPixels: 14, brightness: 0.8,
-  twinkleHz: 0.65, twinkleStrength: 0.22, breatheAmplitude: 0.012,
+  size: [0.08, 0.21], maxPixels: 14, brightness: 0.6,
+  restingOpacity: 0.035, impactOpacity: 1, restingSize: 0.24,
+  twinkleHz: 0.65, twinkleStrength: 0.04, breatheAmplitude: 0,
   impactRadius: 10.5, radialSpeed: 23, kick: 17, gravity: 11.5,
   airDrag: 0.65, groundFriction: 2.1, craterDepth: 0.55,
   vortexBlend: 1.6, distantFadeStart: 75, distantFadeEnd: 145,
-  baseMetalness: 0, baseRoughness: 0.98, baseLight: 1.1,
+  baseMetalness: 0, baseRoughness: 0.98, baseLight: 0.98,
 };
 
 // 蓝白树身；主星独立金色，避免把雪花、照片和许愿效果染成金色。
 export const THEMES = {
   silver: {
     name: '雪白星钻', sceneBg: '#020714',
-    bgTop: '#020714', bgMid: '#07152b', bgBot: '#01030a',
+    bgTop: '#02040b', bgMid: '#06122a', bgBot: '#0d2638',
     accent: '#9bd2ff', titleGlow: 'rgba(200, 232, 255, 0.48)',
     treeColors: ['#ffffff', '#409ef5', '#e7f5ff', '#72bdff', '#ffffff', '#287edb', '#99ceff'],
     seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
-    ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#ccecff',
+    ribbonColor: '#eef4ff', starTint: '#f8fcff', photoRim: '#ccecff',
     needleDeep: '#183866', needle: '#6a99de', needleTip: '#d6e6ff', bulb: '#ffc98a', bulbCool: '#9ac8ff',
   },
   champagne: {
@@ -69,6 +79,7 @@ export const THEMES = {
 };
 
 export const VISUAL_CONFIG = {
+  seaSurfaceClearance: 0.24,
   exposure: 1.02,
   bloom: { strength: 0.38, radius: 0.35, threshold: 0.82 },
   seaAlpha: 0.5, // 脚下星海整体亮度：1 为原版亮度，调低让树成为主角
@@ -99,8 +110,8 @@ export const INTRO_CONFIG = {
   cameraOpeningDrop: 9, // Start below the star, viewing a broad area of real sky.
   cameraGroundPosition: [0, 1, 24],
   cameraGroundTarget: [0, -4, 0],
-  cameraFinalPosition: [0, 7.2, 30.2],
-  cameraFinalTarget: [0, 4.7, 0],
+  cameraFinalPosition: [0, 8.0, 30.2],
+  cameraFinalTarget: [0, 5.5, 0],
   cameraFollow: {
     entryFollowStrength: 0.15, followBlendDuration: 1.1,
     positionSmoothTime: 0.45, targetSmoothTime: 0.30,
@@ -122,13 +133,20 @@ export const INTRO_CONFIG = {
 };
 
 // World-space sky. Heights/widths are world units; angles and speeds are radians.
+export const ORBIT_CAMERA = {
+  minPitch: -0.42, maxPitch: 0.55, minZoom: 15, maxZoom: 40,
+  groundClearance: 0.6, groundBlend: 0.45,
+};
+
 export const AURORA = {
-  radius: 110, layers: 3, baseHeight: 35, layerRise: 1.4, height: 72,
-  floorHeight: 32.5, floorFeather: 9.5, // Fixed world-space lower boundary.
-  mint: '#58d7b1', blue: '#548ac9', violet: '#8f86c5',
-  intensity: 0.65, violetMix: 0.12, beamContrast: 0.78,
-  speed: 0.6, flowSpeed: 0.012, sway: 2,
-  folds: 75, fine: 220, decay: 3.5, rim: 0.14,
+  radius: 110, layers: 6, baseHeight: 12, layerRise: 13, height: 64,
+  floorHeight: 1, floorFeather: 10,
+  mint: '#2fe0a6', blue: '#427f9d', violet: '#9674ff', pink: '#ef87c5',
+  intensity: 0.42, violetMix: 0.48, pinkMix: 0.34, blueMix: 0.3, beamContrast: 0.62,
+  saturation: 1.12, highlightCompression: 0.7,
+  speed: 0.6, flowSpeed: 0.012, sway: 9,
+  ribbonDrift: 0.07, ribbonTilt: 12, overlapCompression: 0.6, layerSeparation: 0.38,
+  folds: 75, fine: 220, decay: 3.5, rim: 0.2,
   atmosphere: 0.008,
   lowArcDepth: 0, lowArcAngle: 0.3, lowArcWidth: 0.65,
 };
@@ -136,17 +154,87 @@ export const AURORA = {
 // 树身 = 枝叶（TREE_FOLIAGE）+ 挂在枝梢的霜晶碎钻 + 一条沿领航星轨迹的螺旋光带。
 // spiralFraction：36000 颗碎钻里有多少排在螺旋光带上；spiralRadius：光带与领航星轨迹相对树身轮廓的半径倍数；
 // sandAlpha / veilAlpha：碎钻与外圈轻纱的整体亮度。
-export const TREE_STYLE = { veilWhite: '#bbdfff', veilBlue: '#388fe6', spiralFraction: 0.045, spiralRadius: 1.12, turns: 4.25, auxiliaryTurns: 3, strands: 1, tierDepth: 0.075,
-  sandAlpha: 0.14, veilAlpha: 0.16, ribbonOpacity: 0.9, auxiliaryRibbonOpacity: 0 };
+export const TREE_STYLE = { veilWhite: '#d6e6ff', veilBlue: '#6a99de', spiralFraction: 0, spiralRadius: 1.12, turns: 4.25, auxiliaryTurns: 3, strands: 1, tierDepth: 0.075,
+  sandAlpha: 0.1, veilAlpha: 0.09, ribbonOpacity: 0.45, auxiliaryRibbonOpacity: 0,
+  ribbonHeadGlow: 2.5, ribbonShimmer: 0.18, ribbonRadiusVariation: 0.055, ribbonThickness: 0.028,
+  ribbonBaseLift: 0.5, ribbonBaseInset: 0.18, ribbonBaseBlend: 0.14, ribbonTipFade: 0.045 };
+
+export const SHAPE_TRANSITION = { duration: 2.4, heightStagger: 0.16, swirl: 0.16, arcHeight: 0.65,
+  nebulaReleasePower: 3, nebulaBurstDistance: 3.2 };
+
+export const GALAXY_STYLE = {
+  seed: 20261203, centerY: 2.4, radius: 14, arms: 3, winding: 0.48,
+  armSpread: 0.3, thickness: 0.7, tilt: -0.22, orbitSpeed: 0.055,
+  needleOpacity: 0.16, pointOpacity: 0.6, sandOpacity: 0.48, framePadding: 1.12,
+};
+
+export const SHAPE_RIBBON = {
+  particles: 14000, mobileParticles: 6000, seed: 20261204,
+  armWidth: 0.85, armDepth: 0.85, winding: 0.19, arms: 3,
+  white: '#e9f4ff', blue: '#8bbcff', violet: '#a493e3',
+  dustOpacity: 0.62, pointSize: [0.022, 0.072], maxPixels: 4,
+  ringDustGain: 0.9, glintGain: 0.55, glintFraction: 0.07,
+  dissolveStart: 0.003, dissolveEnd: 0.1, dissolveScatter: 0.035,
+  scatterRange: 0.65, nearFade: [0.6, 2.4], treeBaseTaper: 0.075,
+};
+
+export const NEBULA_STYLE = {
+  seed: 20261201, centerY: 4.8, radius: [4.9, 30], heightScale: 0.5, floorY: -3.8,
+  drift: 0.16, orbitSpeed: 0.025, cameraDistance: 14.5,
+  armFraction: 0.72, arms: 3, winding: 0.19, armSpread: 0.4,
+  armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 5.6,
+  pointScale: 1.28, dustGain: 1.16,
+  ornamentNearFade: [1.2, 3],
+  needleOpacity: 0.11, pointOpacity: 0.88, sandOpacity: 0.73, ribbonOpacity: 0.65,
+};
+
+export const RING_STYLE = {
+  centerY: 1.8, tilt: 0.12, coreRadius: 2.7, coreHollow: 1.65,
+  innerBand: [4.8, 7], outerBand: [7.6, 10.4],
+  innerOrnamentRadius: [6.2, 6.8], ornamentRadius: [10, 10.25], ornamentScale: 1.35,
+  needleOpacity: 0.06, pointOpacity: 0.58, sandOpacity: 0.65,
+  orbitSpeed: 0.2, speedPower: 1.5, eccentricity: 0.025,
+  waveHeight: 0.09, waveSpeed: 0.45,
+  framePadding: 1.12,
+  innerBrightness: 0.74, innerFadeWidth: 0.6,
+  starCoreGain: 1.55, starFlareGain: 1.25, starGlowGain: 1.05,
+  particleGain: 1.05, edgeGain: 0.36, glintGain: 0.8, pointScale: 0.9,
+  particleLightGain: 1.18,
+  coreLightGain: 1.75, coreRimGain: 0.65, clusterContrast: 0.32, clusterSpeed: 0.16,
+  transitionGain: 0.68,
+  trailFraction: 0.025, trailSeconds: 0.14,
+};
+
+export const TREE_ORNAMENTS = {
+  seed: 20261130, count: 36, radius: [0.15, 0.23], spacing: 0.85,
+  palette: ['#a8324a', '#3a6fb8', '#2f8a68', '#d9b56a', '#7a5aa8', '#c9d3e2', '#b8445a', '#4a86c8'],
+  opacity: 0.9, highlight: 2.6, fresnelPower: 2.5,
+};
+
+export const REFERENCE_FX = {
+  slots: 8, sparks: 900, mobileSparks: 360, trailSegments: 9,
+  crownParticles: 9600, mobileCrownParticles: 3600, crownRadius: 20,
+  crownThickness: 0.06,
+  crownFireworkCount: 3, crownFireworkFade: 0.07,
+  lineGain: 1, scale: 1.35, automaticDelay: 2.2, automaticInterval: 2.8,
+  distributionRadius: [17, 24], heightRange: [0.85, 1.3], angleStep: 2.399963229728653, angleJitter: 0.3,
+  colors: ['#ffcf7a', '#e8f0ff', '#ffd9a0', '#bff4ea', '#ffc4d6', '#fff0c8'],
+};
 
 // 枝叶：分层下垂的枝条上散布细针叶。数量在加载时分配，改后刷新生效。
+export const RISE_TRAIL = {
+  count: 9000, mobileCount: 3200, emberCount: 7000, mobileEmberCount: 2500,
+  color: '#f4faff',
+  sizeGain: 2.4, lightGain: 1.25, streakTime: 0.1, streakOpacity: 0.32,
+};
+
 export const TREE_FOLIAGE = {
   seed: 20261225,
   tiers: 30, skirt: 0.1, tierJitter: 0.5, droop: [0.24, 0.44], trunkGap: 0.3, spread: 0.4, contrast: 0.9,
-  needles: 220000, needleLength: [0.05, 0.12], needleAlpha: 0.062,
-  dots: 46000, dotAlpha: 0.22, haze: 24000,
+  needles: 220000, needleLength: [0.05, 0.12], needleAlpha: 0.082,
+  dots: 46000, dotAlpha: 0.19, haze: 16000,
   // 小灯：沿螺旋排布的几股灯串；bulbCoolShare 为冷色灯占比，bulbGain 为亮度。
-  bulbStrands: 3, bulbsPerStrand: 230, bulbCoolShare: 0.22, bulbGain: 1.6,
+  bulbStrands: 3, bulbsPerStrand: 230, bulbCoolShare: 0.3, bulbGain: 1.25,
 };
 
 // Visual controls. Rates are per second; lengths are world units.
@@ -158,8 +246,10 @@ export const INTRO_VISUAL = {
     speed: 1, wind: -0.08, sway: 0.25, flakeSize: 1.4, roundness: 28,
     // 雪域水平中心与加宽倍数：覆盖流星从右上方飞入时镜头看到的范围。
     centerX: 9, widthScale: 1.4,
+    distribution: { seed: 20261130, baseCount: 4800, width: 90, jitter: 0.92 },
+    minHeight: -6, maxHeight: 110, topFeather: 16,
     depth: {
-      nearFraction: 0.07, farFraction: 0.62,
+      nearFraction: 0.07,
       farZ: [-32, -8], middleZ: [-8, 14], nearZ: [14, 28],
       farSize: [2.8, 5], middleSize: [4.5, 8.5], nearSize: [9, 16],
       farOpacity: 0.6, middleOpacity: 1, nearOpacity: 0.62,
@@ -245,19 +335,20 @@ export function buildTreeSandPositions(count, sampleFoliage) {
     if (i < count * 0.16) {
       const u = Math.random() * Math.PI * 2;
       const v = Math.acos(2 * Math.random() - 1);
-      const rc = 0.9 + 1.8 * Math.cbrt(Math.random());
+      const rc = RING_STYLE.coreHollow + (RING_STYLE.coreRadius-RING_STYLE.coreHollow) * Math.cbrt(Math.random());
       ring[i3] = rc * Math.sin(v) * Math.cos(u);
-      ring[i3 + 1] = rc * Math.cos(v) + 1.8;
+      ring[i3 + 1] = rc * Math.cos(v) + RING_STYLE.centerY;
       ring[i3 + 2] = rc * Math.sin(v) * Math.sin(u);
     } else {
       const a = Math.random() * Math.PI * 2;
-      const band = Math.random() < 0.52 ? (4.8 + Math.random() * 2.2) : (7.6 + Math.random() * 2.8);
+      const bounds = Math.random() < 0.52 ? RING_STYLE.innerBand : RING_STYLE.outerBand;
+      const band = bounds[0]+Math.random()*(bounds[1]-bounds[0]);
       const thick = (Math.random() - 0.5) * 0.45;
-      const tilt = 0.42;
+      const tilt = RING_STYLE.tilt;
       const rx = Math.cos(a) * band;
       const rz = Math.sin(a) * band;
       ring[i3] = rx;
-      ring[i3 + 1] = thick * Math.cos(tilt) - rz * Math.sin(tilt) + 1.8;
+      ring[i3 + 1] = thick * Math.cos(tilt) - rz * Math.sin(tilt) + RING_STYLE.centerY;
       ring[i3 + 2] = thick * Math.sin(tilt) + rz * Math.cos(tilt);
     }
 
@@ -273,9 +364,9 @@ export function buildTreeSandPositions(count, sampleFoliage) {
     // 4. 散落星云：悬浮璀璨穹顶
     const uN = Math.random() * Math.PI * 2;
     const vN = Math.acos(2 * Math.random() - 1);
-    const rN = 3.5 + Math.pow(Math.random(), 0.68) * 9.5;
+    const rN = NEBULA_STYLE.radius[0] + Math.pow(Math.random(), 0.68) * (NEBULA_STYLE.radius[1] - NEBULA_STYLE.radius[0]);
     nebula[i3] = rN * Math.sin(vN) * Math.cos(uN);
-    nebula[i3 + 1] = rN * Math.cos(vN) * 0.78 + 1.8;
+    nebula[i3 + 1] = rN * Math.cos(vN) * NEBULA_STYLE.heightScale + NEBULA_STYLE.centerY;
     nebula[i3 + 2] = rN * Math.sin(vN) * Math.sin(uN);
   }
 

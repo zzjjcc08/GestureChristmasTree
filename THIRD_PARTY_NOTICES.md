@@ -1,5 +1,23 @@
 # Third-party notices
 
+## Spatial nebula burst and ring globe lighting · 2026-12-01
+
+Conceptual references: [threejs-galaxy-shader](https://github.com/AmitDigga/threejs-galaxy-shader) (MIT), [SaturnWebGL](https://github.com/adelmassimo/SaturnWebGL) (MIT), [three-nebula](https://github.com/creativelifeform/three-nebula) (MIT, repository license checked via GitHub API), and the official Three.js custom-attribute particles example (MIT). These inform arm distributions, orbital motion and the radial-release/deceleration model. The shared release path, ambient-height redistribution, globe rim/directional lighting and moving ring clusters are project implementations. No code was copied from these repositories and no library was installed. Earlier notices concerning the separately supplied HTML still apply.
+
+## Bidirectional stardust handoff · 2026-12-01
+
+This revision keeps the solid tube at its tree coordinates and hands off to existing four-target particles in both directions. Ring particles fill separated annular bands; nebula particles emphasize irregular galactic arms. These changes are project implementations using the previously documented MIT conceptual references, threejs-galaxy-shader and the official Three.js custom-attribute particles example. No new external source was copied, no dependency was added, and the supplied HTML's separate license uncertainty remains unchanged.
+
+## Four-shape ribbon and galactic dust · 2026-11-30
+
+Conceptual references: [threejs-galaxy-shader](https://github.com/AmitDigga/threejs-galaxy-shader) (MIT, LICENSE checked) for geometry/shader separation, noisy spiral-arm distribution and time-based flow; [Three.js custom-attribute particles example](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_custom_attributes_particles.html) (MIT). The four-way morph, ribbon/dust handoff, local ring exposure controls and near-camera ornament fading are project implementations. No source from these candidate repositories was copied and no package was added. These notices do not change the unidentified license status of the previously supplied HTML's custom scene code.
+
+## Rising spiral trail adaptation · 2026-11-30
+
+Final revision requested by the user: TRAIL_VERT, EMBER_VERT and POINT_FRAG are copied verbatim from the supplied HTML into js/rise-trail.js. EMBER_VERT's ground threshold is replaced only when constructing the material to match this scene's TREE_BASE_Y. Ribbon-path sampling, clock/reset integration and mobile particle counts are local integration; the original shader motion, lifetime, size, alpha and flicker are retained. The custom scene-code license remains unidentified.
+
+`js/rise-trail.js` adapts the user-supplied `C:/Users/zjc/Downloads/christmas-tree.html` TRAIL_VERT and EMBER_VERT motion, initial flash, drag/gravity, fading and late flicker. Birth positions use this project's starPositionAt and intro clock; deterministic batched attributes, finite lifetimes and mobile counts are local integration. The supplied page's scene-code license is not identified; Three.js MIT does not establish a license for that page's custom shaders. No additional library, music or font is included.
+
 ## Incoming meteor and extended tail references
 
 The incoming quintic Hermite path, continuous flight perturbation and extended
@@ -90,7 +108,7 @@ SOFTWARE.
 
 ## 用户提供的参考页面 christmas-tree.html（作者与许可未知）
 
-2026-11-29 用户提供了一个单文件粒子圣诞树页面作为树形参考。`js/tree-form.js` 与 `js/foliage.js` 中的造树方法改编自该文件：分层下垂枝条的生成、沿枝条扁平体积散布短针叶线段、内部薄雾、沿螺旋排布小灯，以及 mulberry32 可复现随机数。坐标系、参数、配色、着色器的生长/散开动画以及与本项目碎钻粒子的衔接为本项目实现；没有使用该文件的音乐、字体、文字、烟花或场景代码。
+2026-11-29 用户提供了一个单文件粒子圣诞树页面作为树形参考。`js/tree-form.js` 与 `js/foliage.js` 中的造树方法改编自该文件：分层下垂枝条的生成、沿枝条扁平体积散布短针叶线段、内部薄雾、沿螺旋排布小灯，以及 mulberry32 可复现随机数。坐标系、参数、配色、着色器的生长/散开动画以及与本项目碎钻粒子的衔接为本项目实现；此前没有使用该文件的音乐、字体、文字、烟花或场景代码；2026-11-30 的进一步适配见下节。
 
 该文件内没有作者署名或许可声明。在公开发布或分发本仓库之前，需要确认该页面的来源与许可；如无法确认，应将这两个文件替换为独立实现。
 
@@ -103,3 +121,31 @@ SOFTWARE.
 - MIT license: https://github.com/mrdoob/three.js/blob/r160/LICENSE
 
 没有引入新库、素材或复制示例的运动逻辑；雪堆采样、解析冲击/摩擦、漩涡和成树过渡 Shader 为本项目编写。Three.js 现有许可继续适用。
+
+
+## 2026-11-30 · 用户提供参考页面的彩球与螺旋适配
+
+来源为用户本机 `C:/Users/zjc/Downloads/christmas-tree.html`，用户明确要求直接使用其中的实现。该页面自写场景代码的作者和许可未标明，不能把其中 Three.js 的 MIT 声明当作整个页面的许可。
+
+- `js/tree-ornaments.js` 的球体 Fresnel 边缘、下缘着色和镜面高光算法直接适配自该页面 BAUBLE_VERT/BAUBLE_FRAG。实例坐标改用当前枝条，支持现有树根旋转、成树/散开和重播。
+- `js/scene.js` 的主螺旋着色器直接适配自 RIBBON_VERT，保留进度显露、前沿亮度和沿线微闪烁，旋转由当前 root 负责。
+- `js/aurora.js` 借用原页面 GLSL_AURORA 的低位光幕分层、衰减和细射线思路，改为周期角度噪声，环绕世界天空，避免平面边界与旋转视角问题。
+- 使用其 ice 色盘（银白冰蓝树、彩球、绿色极光）作为配色参考。天空沿用项目原有固定世界坐标的全周天空，不复制原页面的单方向背景平面。
+- 初次适配没有引入内嵌音乐、字体、代码编辑器外观、山体、标题或烟花。随后按用户要求加入山体及烟花，见下文。
+
+保留上文对参考页面许可未明的说明；上述自写场景代码不宣称属于 Three.js MIT 授权。现有 Three.js 依赖及官方示例仍为 MIT，无新增库。
+
+后续适配：js/reference-effects.js直接改编用户提供HTML中的fwShader、Fireworks、RING_VERT及相应片元着色器，用于烟花与登顶双层金色粒子扩散。接入当前场景时间、树高、重播及手势触发；烟花环绕分布由本项目另行实现。主螺旋使用现有Three.js的TubeGeometry扩展为有实际厚度的轨迹。六层极光轮廓运动、交叠亮度压缩及配色控制在当前天空着色器中实现。参考页面场景代码的独立许可仍未确认，未引入其音乐、字体或编辑器UI。
+
+
+2026-11-30 用户进一步明确要求包含参考页面的山体背景。`js/winter-landscape.js` 直接改编 RIDGES / ridgeHeight 的三层正弦山形轮廓与原始色盘；为兼容当前360度观看及110单位天空半径，将其映射到固定世界坐标的闭合山脊，按原高度/距离比例缩放。`js/aurora.js` 使用其天空渐变分段阈值，默认色盘改用原 ice 的 sky 与 ground。未采用参考页音乐、字体或编辑器UI。上述参考页面的场景代码仍未确认单独许可。
+
+2026-11-30 火花拖尾补充：js/rise-trail.js 的 TRAIL_VERT、EMBER_VERT、POINT_FRAG 源于用户提供 HTML 的同名实现；当前版本已适配螺旋坐标、尺寸与亮度增益，并新增 aLag 及 LineSegments 短拖尾，不再是未修改的原样复制。该参考页的独立许可仍未确认。自然雪面噪声纹理、局部额外飞溅、世界地面高度对齐及高空落雪预铺为当前项目调整，未引入新库；现有 Three.js 依赖继续适用其 MIT 许可。
+
+2026-11-30 星环与雪面质量补充：检索参考包括 [SaturnWebGL](https://github.com/adelmassimo/SaturnWebGL)（其LICENSE经GitHub API核实为MIT）以及粒子土星轨道案例。js/ring-motion.js 的差速轨道、各现有粒子层的连续变形、彩球保持间距及 js/snow-surface.js 的共享积雪公式由本项目实现，没有复制这些候选仓库代码或引入其依赖。Three.js 官方 bumpmap/instancing 示例作为技术方向参考，当前 Three.js 库继续适用MIT。此前用户提供 HTML 的挂饰着色及其他代码适配来源与许可未明说明保持有效。
+
+2026-12-01 共享形态变形与沉浸星云补充：参考 [Three.js 自定义属性粒子示例](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_custom_attributes_particles.html)、[TubeGeometry](https://threejs.org/docs/pages/TubeGeometry.html) 与 [Curve](https://threejs.org/docs/pages/Curve.html) 的几何和属性组织方式；Three.js 使用 MIT 许可。新增 js/shape-motion.js 及本次目标分布、局部亮度和有限时长变形为本项目实现，没有复制候选示例代码或引入新库。既有参考HTML适配代码的来源与许可说明继续有效。
+
+## Nebula inward-arm refinement · 2026-12-01
+
+The inward convergence, wider arm sampling and larger ambient points are original changes to the current BufferGeometry/ShaderMaterial implementation. They continue to use the previously documented MIT conceptual references; no external source code or dependency was added.

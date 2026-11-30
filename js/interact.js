@@ -1,7 +1,7 @@
 // 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
 import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
-import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish } from './config.js';
+import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, ORBIT_CAMERA } from './config.js';
 import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
 
 const $ = (id) => document.getElementById(id);
@@ -58,7 +58,7 @@ window.addEventListener('pointermove', (e) => {
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
   app.ctrl.targetRotY += dx * 0.0065;
-  app.ctrl.targetRotX = Math.max(-0.42, Math.min(0.55, app.ctrl.targetRotX + dy * 0.0045));
+  app.ctrl.targetRotX = Math.max(ORBIT_CAMERA.minPitch, Math.min(ORBIT_CAMERA.maxPitch, app.ctrl.targetRotX + dy * 0.0045));
   lastX = e.clientX; lastY = e.clientY;
 });
 window.addEventListener('pointerup', (e) => {
@@ -68,7 +68,7 @@ window.addEventListener('pointerup', (e) => {
 container.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (app.isIntroActive) return;
-  app.ctrl.targetZoom = Math.max(15, Math.min(40, app.ctrl.targetZoom + e.deltaY * 0.016));
+  app.ctrl.targetZoom = Math.max(ORBIT_CAMERA.minZoom, Math.min(ORBIT_CAMERA.maxZoom, app.ctrl.targetZoom + e.deltaY * 0.016));
 }, { passive: false });
 
 // 2. 四大主题、四大形态、重播点亮与钻石银河雨

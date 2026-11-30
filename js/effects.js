@@ -1,5 +1,6 @@
 // 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层冰蓝碎钻烟花与许愿星
 import * as THREE from 'three';
+import { createReferenceEffects } from './reference-effects.js';
 import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES, INTRO_VISUAL, STAR_STYLE, TREE_STYLE } from './config.js';
 
 const GEM_SPARK_VERT = `
@@ -265,50 +266,13 @@ export function createStarEffects(root, scene, starTex) {
   }
 
   // 4. 超大丰满层层叠叠「冰白浅蓝三层高定碎钻牡丹烟花」（520 颗/朵，画面左右高空盛大绽放，4 主题通用）
-  const fwPool = createSparkPool(scene, 7200, dpr);
+  const referenceEffects = createReferenceEffects(scene, root);
   let fwSideToggle = -1;
 
   function spawnFirework(customOrigin) {
-    let o = customOrigin;
-    if (!o) {
-      fwSideToggle = -fwSideToggle;
-      const sideX = fwSideToggle * (10.2 + Math.random() * 6.2);
-      o = new THREE.Vector3(sideX, 4.6 + Math.random() * 7.0, -4.5 + Math.random() * 5.5);
-    }
-    const pal = RAINBOW_FIREWORKS[Math.floor(Math.random() * RAINBOW_FIREWORKS.length)];
-
-    // 第一层：超大丰满冰蓝外牡丹花冠（240 颗，高初速大半径 + 漫长绚丽拖坠）
-    for (let i = 0; i < 240; i++) {
-      const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
-      const sp = 6.6 + Math.random() * 4.2;
-      const col = pal.outer[Math.floor((u / (Math.PI * 2)) * pal.outer.length) % pal.outer.length];
-      fwPool.spawnOne(
-        o.x, o.y, o.z,
-        Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp + 1.4, Math.sin(v) * Math.sin(u) * sp,
-        col, 4.4 + Math.random() * 5.4, 2.05 + Math.random() * 1.05
-      );
-    }
-    // 第二层：饱满撞色中花冠（170 颗，层层叠叠立体层次）
-    for (let i = 0; i < 170; i++) {
-      const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
-      const sp = 3.8 + Math.random() * 2.8;
-      fwPool.spawnOne(
-        o.x, o.y, o.z,
-        Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp + 0.9, Math.sin(v) * Math.sin(u) * sp,
-        pal.mid[i % pal.mid.length], 3.8 + Math.random() * 4.4, 1.65 + Math.random() * 0.85
-      );
-    }
-    // 第三层：密镶璀璨星钻花心 + 细碎流苏星花（110 颗）
-    for (let i = 0; i < 110; i++) {
-      const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
-      const sp = 1.4 + Math.random() * 2.2;
-      fwPool.spawnOne(
-        o.x, o.y, o.z,
-        Math.sin(v) * Math.cos(u) * sp, Math.cos(v) * sp + 0.5, Math.sin(v) * Math.sin(u) * sp,
-        pal.core[i % pal.core.length], 3.2 + Math.random() * 4.2, 1.35 + Math.random() * 0.8
-      );
-    }
+    referenceEffects.spawnFirework(customOrigin);
   }
+
 
   // 5. 许愿流星
   const wishMeteors = [];
@@ -325,7 +289,6 @@ export function createStarEffects(root, scene, starTex) {
   function updateTransients(dt, elapsed) {
     leadPool.step(dt, elapsed, 1.45, 0.975);
     rainPool.step(dt, elapsed, 0.55, 0.968);
-    fwPool.step(dt, elapsed, 2.45, 0.962);
 
     // 推动天降碎钻银河流星雨
     if (rainRemaining > 0) rainRemaining = Math.max(0, rainRemaining - dt);
@@ -403,7 +366,7 @@ export function createStarEffects(root, scene, starTex) {
   }
 
   function resetIntroEffects() {
-    resetTrail(); rainPool.clear(); fwPool.clear();
+    resetTrail(); rainPool.clear(); referenceEffects.reset();
     rainRemaining = 0; auroraRemaining = 0;
     meteors.forEach((m) => { m.active = false; });
     streams.forEach((st) => { st.active = false; });
@@ -415,7 +378,7 @@ export function createStarEffects(root, scene, starTex) {
   }
 
   return {
-    resetTrail, resetIntroEffects, updateLeadStar, emitSparkBurst,
+    resetTrail, resetIntroEffects, updateLeadStar, emitSparkBurst, referenceEffects,
     triggerDiamondRain, triggerAuroraRise, spawnFirework, launchWishStar,
     updateTransients, setEffectTheme,
   };

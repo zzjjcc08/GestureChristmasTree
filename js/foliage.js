@@ -1,11 +1,17 @@
 // 树身枝叶：细针叶线段 + 针尖微粒 + 内部薄雾 + 沿螺旋排布的小灯。
 // 全部挂在 tree-form.js 的同一套枝条上；随领航星上升逐层展开，切换到其他形态时散开淡出。
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_FOLIAGE, TREE_STYLE } from './config.js';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_FOLIAGE, TREE_STYLE, RING_STYLE, NEBULA_STYLE, GALAXY_STYLE } from './config.js';
 import { seededRandom, buildBranches, pickBranch, foliagePoint, envelopeRadius, heightOf } from './tree-form.js';
+import { buildRingTargets } from './ring-motion.js';
+import { SHAPE_GLSL, SHAPE_UNIFORMS, buildNebulaTargets, buildGalaxyTargets } from './shape-motion.js';
 
 const COMMON = /* glsl */`
-  uniform float uTime, uGrow, uPresence, uSweep, uBeat;
+  ${SHAPE_GLSL}
+  attribute vec3 aRing;
+  attribute vec3 aNebula;
+  attribute vec3 aGalaxy;
+  uniform float uGrow, uPresence, uSweep, uBeat;
   attribute float aBirth;
   // 逐层展开：枝叶从树干方向舒展到位；领航星经过时闪一下。
   vec3 place(vec3 target, out float reveal, out float flash) {
@@ -20,7 +26,7 @@ const COMMON = /* glsl */`
     float h = (target.y - (${TREE_BASE_Y.toFixed(3)})) / ${TREE_HEIGHT.toFixed(3)};
     float sweep = exp(-pow((h - (1.0 - uSweep)) * 7.5, 2.0)) * step(0.001, uSweep) * step(uSweep, 1.15);
     flash = exp(-front * front) * step(uGrow, 0.999) + sweep * 0.8 + uBeat * 0.25;
-    return p;
+    return morphShape(p, aRing, aNebula, aGalaxy, h);
   }
 `;
 
@@ -37,7 +43,9 @@ const NEEDLE_VERT = /* glsl */`
     vec3 tip = mix(uMid, uTip, aTone * 0.7) * (0.6 + 0.45 * aTone);
     float shimmer = 0.9 + 0.1 * sin(uTime * (0.7 + aRnd.y * 1.5) + aRnd.x * 60.0);
     vCol = mix(base, tip, aEnd) * shimmer * (1.0 + 1.3 * flash);
-    vAlpha = reveal * uPresence * uAlpha;
+    vAlpha = reveal * uPresence * uAlpha * mix(1.0,${RING_STYLE.needleOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend));
+    vAlpha *= mix(1.0,${NEBULA_STYLE.needleOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)});
+    vAlpha *= mix(1.0,${GALAXY_STYLE.needleOpacity.toFixed(6)},uGalaxyBlend);
   }
 `;
 const NEEDLE_FRAG = /* glsl */`
@@ -72,10 +80,12 @@ const POINT_VERT = /* glsl */`
       c = aColor * (0.9 + 0.8 * slow + 1.6 * pop + flash) * uBulbGain;
       alpha = on;
     } else {
-      size = 0.055; c = mix(uDeep, uMid, 0.3) * 0.5 * (1.0 + flash); alpha = 0.1;
+      size = 0.045; c = mix(uDeep, uMid, 0.25) * 0.42 * (1.0 + flash); alpha = 0.065;
     }
-    gl_PointSize = clamp(size * uScale / max(1.0, -mv.z), 1.0, aKind > 0.5 && aKind < 1.5 ? 9.0 : 6.0);
-    vCol = c; vAlpha = reveal * uPresence * alpha; vKind = aKind;
+    gl_PointSize = clamp(size * uScale / max(1.0, -mv.z)*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend), 1.0, aKind > 0.5 && aKind < 1.5 ? 9.0 : mix(6.0,7.0,uNebulaBlend));
+    vCol = c; vAlpha = reveal * uPresence * alpha * mix(1.0,${RING_STYLE.pointOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend)); vKind = aKind;
+    vAlpha *= mix(1.0,${NEBULA_STYLE.pointOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)});
+    vAlpha *= mix(1.0,${GALAXY_STYLE.pointOpacity.toFixed(6)},uGalaxyBlend);
   }
 `;
 const POINT_FRAG = /* glsl */`
@@ -132,14 +142,17 @@ export function createFoliage(root) {
     birth[i * 2] = birth[i * 2 + 1] = b;
     rnd[i * 4] = rnd[i * 4 + 2] = r1; rnd[i * 4 + 1] = rnd[i * 4 + 3] = r2;
   }
-  const shared = { uTime: { value: 0 }, uGrow: { value: 0 }, uPresence: { value: 1 }, uSweep: { value: 0 }, uBeat: { value: 0 },
-    uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uTip: { value: new THREE.Color() } };
+  const shared = { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uGrow: { value: 0 }, uPresence: { value: 1 }, uSweep: { value: 0 }, uBeat: { value: 0 },
+    uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } };
   const needleGeo = new THREE.BufferGeometry();
   needleGeo.setAttribute('position', new THREE.BufferAttribute(position, 3));
   needleGeo.setAttribute('aTone', new THREE.BufferAttribute(tone, 1));
   needleGeo.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
   needleGeo.setAttribute('aBirth', new THREE.BufferAttribute(birth, 1));
   needleGeo.setAttribute('aRnd', new THREE.BufferAttribute(rnd, 2));
+  needleGeo.setAttribute('aRing', new THREE.BufferAttribute(buildRingTargets(position, { paired: true, seed: 20261203 }), 3));
+  needleGeo.setAttribute('aNebula', new THREE.BufferAttribute(buildNebulaTargets(position, { paired: true, seed: 20261204 }), 3));
+  needleGeo.setAttribute('aGalaxy', new THREE.BufferAttribute(buildGalaxyTargets(position, { paired: true, seed: 20261208 }), 3));
   const needleMat = new THREE.ShaderMaterial({
     vertexShader: NEEDLE_VERT, fragmentShader: NEEDLE_FRAG,
     uniforms: { ...shared, uAlpha: { value: style.needleAlpha } },
@@ -189,6 +202,9 @@ export function createFoliage(root) {
   pointGeo.setAttribute('aBirth', new THREE.BufferAttribute(pBirth, 1));
   pointGeo.setAttribute('aRnd', new THREE.BufferAttribute(pRnd, 4));
   pointGeo.setAttribute('aColor', new THREE.BufferAttribute(pColor, 3));
+  pointGeo.setAttribute('aRing', new THREE.BufferAttribute(buildRingTargets(pPos, { seed: 20261204 }), 3));
+  pointGeo.setAttribute('aNebula', new THREE.BufferAttribute(buildNebulaTargets(pPos, { seed: 20261205 }), 3));
+  pointGeo.setAttribute('aGalaxy', new THREE.BufferAttribute(buildGalaxyTargets(pPos, { seed: 20261209 }), 3));
   const pointMat = new THREE.ShaderMaterial({
     vertexShader: POINT_VERT, fragmentShader: POINT_FRAG,
     uniforms: { ...shared, uScale: { value: 800 }, uDotAlpha: { value: style.dotAlpha }, uBulbGain: { value: style.bulbGain } },
@@ -215,9 +231,12 @@ export function createFoliage(root) {
 
   return {
     group, form, setTheme,
-    update({ time, grow, presence, sweep, beat, pixelScale }) {
+    update({ time, grow, presence, sweep, beat, pixelScale, ringBlend = 0, nebulaBlend = 0, galaxyBlend = 0 }) {
       shared.uTime.value = time; shared.uGrow.value = grow; shared.uPresence.value = presence;
       shared.uSweep.value = sweep; shared.uBeat.value = beat;
+      shared.uRingBlend.value = ringBlend;
+      shared.uNebulaBlend.value = nebulaBlend;
+      shared.uGalaxyBlend.value = galaxyBlend;
       pointMat.uniforms.uScale.value = pixelScale;
       group.visible = presence > 0.002 && grow > 0.0005;
     },

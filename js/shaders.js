@@ -1,16 +1,20 @@
 // 星钻圣诞树 · 极细星沙着色器、银河涟漪着色器与针芒北极星贴图
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, TREE_STYLE, RING_STYLE, NEBULA_STYLE } from './config.js';
+import { SNOW_DRIFT_GLSL } from './snow-surface.js';
+import { SHAPE_GLSL } from './shape-motion.js';
 
 // 1. 极细碎钻树身着色器（支持开场螺旋生长 uGrow 与落定星芒扫光 uSweep）
 export const TREE_SAND_VERT = `
+  ${SHAPE_GLSL}
+  attribute vec3 aRing;
+  attribute vec3 aGalaxy;
   attribute float aSize;
   attribute float aPhase;
   attribute float aBirth;
   attribute vec3 aScatter;
   attribute float aHeight;
   attribute float aAccent;
-  uniform float uTime;
   uniform float uPixelRatio;
   uniform float uGrow;
   uniform float uSweep;
@@ -41,6 +45,7 @@ export const TREE_SAND_VERT = `
     float expanding = mix(0.65, 1.0, uVortex);
     loose.xz *= expanding;
     vec3 pos = mix(loose, position, gather);
+    pos = morphShape(pos, aRing, aScatter, aGalaxy, aHeight);
 
     // 落定瞬间从树顶滑落树底的柔和光波
     float sweepBand = exp(-pow((aHeight - (1.0 - uSweep)) * 7.5, 2.0)) * step(0.001, uSweep) * step(uSweep, 1.15);
@@ -48,14 +53,25 @@ export const TREE_SAND_VERT = `
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.3 + aAccent * 1.9) + aPhase);
     float glint = pow(max(0.0, sin(uTime * (1.8 + aAccent * 2.7) + aPhase * 1.7)), 12.0);
     vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75 + uBeat * 0.3, 0.0, 1.25);
+    vFlash *= mix(1.0,${RING_STYLE.glintGain.toFixed(6)},uRingBlend);
+    vColor = mix(vColor, vColor * vec3(0.68,0.82,1.0),uRingBlend);
+    vColor *= mix(1.0,${RING_STYLE.particleLightGain.toFixed(6)},uRingBlend);
+    float coreParticle = 1.0 - step(${(RING_STYLE.coreRadius+0.5).toFixed(6)},length(aRing-vec3(0.0,${RING_STYLE.centerY.toFixed(6)},0.0)));
+    // Ice-blue globe highlights remain separate from the gold star at its center.
+    vColor = mix(vColor, vec3(0.46,0.74,1.0),uRingBlend*coreParticle*0.55);
+    float orbitGlint = pow(max(0.0,sin(atan(pos.z,pos.x)*7.0+length(pos.xz)*1.4-uTime*0.8)),24.0);
+    vFlash += orbitGlint * uRingBlend * (1.0-coreParticle) * step(0.82,aAccent) * 0.35;
     // uSand：成树时让普通碎钻退到枝叶之后，只留亮钻和闪光抢眼
     float sand = mix(uSand, 1.0, clamp(aAccent * 0.6 + vFlash * 0.7, 0.0, 1.0));
     vAlpha = uPresence * sand * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
+    vAlpha *= shapeBrightness(aRing, aHeight);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float maxPx = aAccent > 0.7 ? 15.0 : 5.8;
     float baseSz = aSize * (0.94 + 0.36 * twinkle + vFlash * 0.38) * uPixelRatio;
-    gl_PointSize = uPresence > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z)), 1.35, maxPx) : 0.0;
+    float nebulaSize = mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend);
+    float maxNebulaPx = mix(maxPx,aAccent>0.7?11.0:7.0,uNebulaBlend);
+    gl_PointSize = uPresence > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z))*mix(1.0,${RING_STYLE.pointScale.toFixed(6)},uRingBlend)*nebulaSize,mix(1.35,0.65,uRingBlend),mix(maxNebulaPx, aAccent>0.7?6.0:3.5,uRingBlend)) : 0.0;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -88,6 +104,7 @@ export const TREE_SAND_FRAG = `
 
 // 2. 脚下银河涟漪星海着色器（支持三频实时音乐律动波浪翻涌 + 开场中心旋转绽开）
 export const SEA_VERT = `
+  ${SNOW_DRIFT_GLSL}
   attribute float aRadius;
   attribute float aCrest;
   attribute float aPhase;
@@ -103,6 +120,8 @@ export const SEA_VERT = `
   varying float vAudioGlow;
 
   uniform float uSeaAlpha;
+  uniform vec4 uSnowSurface;
+  uniform vec2 uTerrainRange;
   void main() {
     vColor = color;
     vec3 pos = position;
@@ -131,7 +150,14 @@ export const SEA_VERT = `
     vAudioGlow = audioLift;
 
     vAlpha = uSeaAlpha * revealed * radialFade * centerHollow * clamp((0.42 + 0.58 * aCrest) * twinkle + pulse * 0.48 + wakeGlow * 0.55 + audioLift * 0.35, 0.0, 1.0);
-    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    vec4 worldPos = modelMatrix * vec4(pos, 1.0);
+    float terrainEdge = smoothstep(uTerrainRange.x, uTerrainRange.y, length(worldPos.xz));
+    float hills = 0.55 + 0.23 * sin(worldPos.x * 0.069 + worldPos.z * 0.083)
+      + 0.16 * cos(worldPos.z * 0.15 - worldPos.x * 0.039)
+      + 0.07 * sin(worldPos.x * 0.27 + worldPos.z * 0.12);
+    float surface = uSnowSurface.x + hills * uSnowSurface.y * terrainEdge + snowDriftHeight(worldPos.xz);
+    worldPos.y = surface + max(0.04, uSnowSurface.z + pos.y - uSnowSurface.w);
+    vec4 mvPos = viewMatrix * worldPos;
     float sz = (1.95 + aCrest * 2.3 + pulse * 1.2 + wakeGlow * 1.4 + audioLift * 1.4) * uPixelRatio;
     gl_PointSize = revealed > 0.01 ? clamp(sz * (25.0 / max(1.0, -mvPos.z)), 1.35, 5.8) : 0.0;
     gl_Position = projectionMatrix * mvPos;
@@ -228,8 +254,10 @@ export function buildSpiralRibbonGeometry(turns, phaseOffset, radiusScale, steps
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const h = t * 0.99;
-    const y = TREE_BASE_Y + h * TREE_HEIGHT;
-    const r = ((1 - h) * TREE_BASE_R + 0.08) * radiusScale;
+    const baseBlend = THREE.MathUtils.smoothstep(t, 0, TREE_STYLE.ribbonBaseBlend);
+    const y = TREE_BASE_Y + h * TREE_HEIGHT + TREE_STYLE.ribbonBaseLift * (1 - baseBlend);
+    const variation = 1 + TREE_STYLE.ribbonRadiusVariation * Math.sin(t * Math.PI * 5) * Math.sin(t * Math.PI);
+    const r = ((1 - h) * TREE_BASE_R + 0.08) * radiusScale * variation * (1 - TREE_STYLE.ribbonBaseInset * (1 - baseBlend));
     const a = t * Math.PI * 2 * turns + phaseOffset;
     pts[i * 3] = Math.cos(a) * r;
     pts[i * 3 + 1] = y;
@@ -237,5 +265,6 @@ export function buildSpiralRibbonGeometry(turns, phaseOffset, radiusScale, steps
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));
+  geo.setAttribute('aU', new THREE.Float32BufferAttribute(Array.from({length: steps + 1}, (_, i) => i / steps), 1));
   return geo;
 }

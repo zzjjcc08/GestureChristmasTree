@@ -1,6 +1,9 @@
 // 星钻圣诞树 · 高密碎钻轻纱笼罩、满钻北极星、漫天碎钻星雪与树梢碎钻相框贴图
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, INTRO_VISUAL, STAR_STYLE, TREE_STYLE } from './config.js';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, INTRO_VISUAL, STAR_STYLE, TREE_STYLE, RING_STYLE, NEBULA_STYLE } from './config.js';
+import { seededRandom } from './tree-form.js';
+import { buildRingTargets } from './ring-motion.js';
+import { SHAPE_GLSL, SHAPE_UNIFORMS, buildNebulaTargets, buildGalaxyTargets } from './shape-motion.js';
 
 // 1. 圣诞树外圈「丰盈碎钻笼罩轻纱」（24000 颗无硬边界羽化悬浮碎钻粉 + 柔和钻雾）
 export function createGossamerVeil(root) {
@@ -39,14 +42,20 @@ export function createGossamerVeil(root) {
   geo.setAttribute('aSpread', new THREE.BufferAttribute(spreads, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
   geo.setAttribute('aKind', new THREE.BufferAttribute(kinds, 1));
+  geo.setAttribute('aRing', new THREE.BufferAttribute(buildRingTargets(pos, { coreFraction: 0.12 }), 3));
+  geo.setAttribute('aNebula', new THREE.BufferAttribute(buildNebulaTargets(pos, { seed: 20261206 }), 3));
+  geo.setAttribute('aGalaxy', new THREE.BufferAttribute(buildGalaxyTargets(pos, { seed: 20261210 }), 3));
 
   const veilMat = new THREE.ShaderMaterial({
     vertexShader: `
+      ${SHAPE_GLSL}
+      attribute vec3 aRing;
+      attribute vec3 aNebula;
+      attribute vec3 aGalaxy;
       attribute float aHeight;
       attribute float aSpread;
       attribute float aPhase;
       attribute float aKind;
-      uniform float uTime;
       uniform float uGrow;
       uniform float uPixelRatio;
       uniform float uVeilAlpha;
@@ -60,6 +69,7 @@ export function createGossamerVeil(root) {
         p.x += sin(uTime * 0.45 + aPhase + aHeight * 4.2) * drift;
         p.y += cos(uTime * 0.36 + aPhase * 1.3) * (drift * 0.65);
         p.z += cos(uTime * 0.45 + aPhase * 0.9 + aHeight * 4.2) * drift;
+        p = morphShape(p, aRing, aNebula, aGalaxy, aHeight);
 
         float outerFade = pow(1.0 - aSpread, 1.15);
         float tw = 0.52 + 0.48 * sin(uTime * (2.0 + aKind * 2.8) + aPhase);
@@ -70,9 +80,11 @@ export function createGossamerVeil(root) {
         float isMist = step(0.8, aKind);
         float baseAlpha = mix(0.38 + 0.54 * tw + flash * 0.48, 0.095 + 0.08 * tw, isMist);
         vAlpha = rev * outerFade * baseAlpha * uVeilAlpha;
+        vAlpha *= shapeBrightness(aRing, aHeight);
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        float rawSz = mix(1.6 + 1.85 * tw + flash * 2.8, 6.2 + 5.2 * tw, isMist);
+        float nebulaSize = mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend);
+        float rawSz = mix(1.6 + 1.85 * tw + flash * 2.8, 6.2 + 5.2 * tw, isMist) * nebulaSize;
         float maxPx = mix(6.8, 14.0, isMist);
         gl_PointSize = rev > 0.01 ? clamp(rawSz * uPixelRatio * (25.0 / max(1.0, -mv.z)), 1.15, maxPx) : 0.0;
         gl_Position = projectionMatrix * mv;
@@ -104,21 +116,31 @@ export function createGossamerVeil(root) {
         gl_FragColor = vec4(col, shape * vAlpha);
       }
     `,
-    uniforms: {
+    uniforms: { ...SHAPE_UNIFORMS,
       uColorA: { value: new THREE.Color('#eef7ff') },
       uColorB: { value: new THREE.Color('#cceaff') },
       uTime: { value: 0 },
       uGrow: { value: 0 },
       uPixelRatio: { value: dpr },
       uVeilAlpha: { value: TREE_STYLE.veilAlpha },
+      uRingBlend: { value: 0 },
+      uNebulaBlend: { value: 0 },
+      uGalaxyBlend: { value: 0 },
     },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
 
-  veilGroup.add(new THREE.Points(geo, veilMat));
+  const veilPoints = new THREE.Points(geo, veilMat);
+  veilPoints.frustumCulled = false;
+  veilGroup.add(veilPoints);
   return {
     group: veilGroup,
-    update(time, grow) { veilMat.uniforms.uTime.value = time; veilMat.uniforms.uGrow.value = grow; },
+    update(time, grow, ringBlend = 0, nebulaBlend = 0, galaxyBlend = 0) {
+      veilMat.uniforms.uTime.value = time; veilMat.uniforms.uGrow.value = grow;
+      veilMat.uniforms.uRingBlend.value = ringBlend;
+      veilMat.uniforms.uNebulaBlend.value = nebulaBlend;
+      veilMat.uniforms.uGalaxyBlend.value = galaxyBlend;
+    },
     setTheme(th) { veilMat.uniforms.uColorA.value.set(TREE_STYLE.veilWhite); veilMat.uniforms.uColorB.value.set(TREE_STYLE.veilBlue); },
   };
 }
@@ -173,7 +195,7 @@ export function createDiamondPolaris(root, starTex, starLook = {}) {
       }
     `,
     fragmentShader: `
-      uniform vec3 uTint; varying float vGlint; varying float vAlpha;
+      uniform vec3 uTint; uniform float uCoreGain; varying float vGlint; varying float vAlpha;
       void main() {
         if (vAlpha < 0.01) discard;
         vec2 uv = gl_PointCoord - 0.5; float d = length(uv); if (d > 0.5) discard;
@@ -182,10 +204,10 @@ export function createDiamondPolaris(root, starTex, starLook = {}) {
         float cV = exp(-abs(uv.x) * 46.0) * exp(-abs(uv.y) * 7.5);
         float shape = clamp(core + (cH + cV) * 0.78 * vGlint, 0.0, 1.0);
         vec3 col = mix(uTint, vec3(1.0), clamp(core * 0.34 + vGlint * 0.22, 0.0, 0.65)) * (1.18 + 0.28 * vGlint);
-        gl_FragColor = vec4(col, shape * vAlpha);
+        gl_FragColor = vec4(col * uCoreGain, shape * vAlpha);
       }
     `,
-    uniforms: { uTint: { value: new THREE.Color(STAR_STYLE.particle) }, uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }, uOpacity: { value: 0 } },
+    uniforms: { uTint: { value: new THREE.Color(STAR_STYLE.particle) }, uCoreGain: { value: 1 }, uTime: { value: 0 }, uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) }, uOpacity: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
   const gemStarPoints = new THREE.Points(geo, mat);
@@ -203,8 +225,11 @@ export function createDiamondPolaris(root, starTex, starLook = {}) {
 
   return {
     group: starGroup,
-    update(time, opacity, scaleMul, invRootQuat, camQuat) {
+    update(time, opacity, scaleMul, invRootQuat, camQuat, ringBlend = 0) {
       mat.uniforms.uTime.value = time; mat.uniforms.uOpacity.value = opacity; sheenMat.opacity = opacity * 0.6; glowMat.opacity = opacity * 0.55;
+      mat.uniforms.uCoreGain.value = 1 + (RING_STYLE.starCoreGain - 1) * ringBlend;
+      sheenMat.opacity *= 1 + (RING_STYLE.starFlareGain - 1) * ringBlend;
+      glowMat.opacity *= 1 + (RING_STYLE.starGlowGain - 1) * ringBlend;
       starGroup.scale.setScalar(Math.max(0.001, scaleMul));
       starGroup.quaternion.copy(invRootQuat).multiply(camQuat);
       // 不再左右摆动（摆动会让星芒看起来一伸一缩），只保留极轻微的倾斜呼吸
@@ -219,27 +244,48 @@ export function createDiamondPolaris(root, starTex, starLook = {}) {
 export function createFallingDiamonds(scene) {
   // 雪域随流星的斜向轨迹向右加宽，数量同比增加，密度与原来一致。
   const widthScale = INTRO_VISUAL.snow.widthScale, centerX = INTRO_VISUAL.snow.centerX;
-  const COUNT = Math.round(4800 * widthScale);
   const depth = INTRO_VISUAL.snow.depth;
+  const snowConfig = INTRO_VISUAL.snow;
+  const heightSpan = snowConfig.maxHeight - snowConfig.minHeight;
+  const distribution = snowConfig.distribution;
+  const random = seededRandom(distribution.seed);
+  const width = distribution.width * widthScale;
+  const minZ = depth.farZ[0], maxZ = depth.nearZ[1];
+  const depthSpan = maxZ - minZ;
+  const targetCount = Math.round(distribution.baseCount * widthScale * heightSpan / 54);
+  const spacing = Math.cbrt(width * heightSpan * depthSpan / targetCount);
+  const columns = Math.max(1, Math.round(width / spacing));
+  const slices = Math.max(1, Math.round(depthSpan / spacing));
+  const rows = Math.max(1, Math.round(targetCount / (columns * slices)));
+  const COUNT = columns * slices * rows;
   const pos = new Float32Array(COUNT * 3);
   const speeds = new Float32Array(COUNT);
   const sizes = new Float32Array(COUNT);
   const phases = new Float32Array(COUNT);
   const layers = new Float32Array(COUNT);
   const baseZ = new Float32Array(COUNT);
-  const range = (bounds) => bounds[0]+Math.random()*(bounds[1]-bounds[0]);
+  const columnSpeeds = new Float32Array(columns * slices);
+  const columnLayers = new Float32Array(columns * slices);
+  const range = (bounds) => bounds[0]+random()*(bounds[1]-bounds[0]);
+  const jitter = () => (random()-0.5)*distribution.jitter;
+  const nearShare = Math.min(1, depth.nearFraction * depthSpan / (depth.nearZ[1]-depth.nearZ[0]));
+  for (let column = 0; column < columnSpeeds.length; column++) {
+    const z = minZ + (Math.floor(column / columns)+0.5) * depthSpan / slices;
+    const layer = z < depth.farZ[1] ? -1 : z >= depth.nearZ[0] && random() < nearShare ? 1 : 0;
+    columnLayers[column] = layer;
+    columnSpeeds[column] = (0.85+random()*1.3)*(layer===1?depth.nearSpeed:layer===-1?depth.farSpeed:1);
+  }
   for (let i = 0; i < COUNT; i++) {
-    // Fixed proportions, randomly positioned within each layer's world volume.
-    const layer = i < Math.floor(COUNT*depth.nearFraction) ? 1
-      : i < Math.floor(COUNT*(depth.nearFraction+depth.farFraction)) ? -1 : 0;
+    const column = Math.floor(i / rows);
+    const layer = columnLayers[column];
     layers[i] = layer;
-    pos[i * 3] = centerX + (Math.random() - 0.5) * (layer===1?48:layer===-1?90:66) * widthScale;
-    pos[i * 3 + 1] = -6 + Math.random() * 54;
-    baseZ[i] = range(layer===1?depth.nearZ:layer===-1?depth.farZ:depth.middleZ);
+    pos[i * 3] = centerX-width/2+(column%columns+0.5+jitter())*width/columns;
+    pos[i * 3 + 1] = snowConfig.minHeight+(i%rows+0.5+jitter())*heightSpan/rows;
+    baseZ[i] = minZ+(Math.floor(column/columns)+0.5+jitter())*depthSpan/slices;
     pos[i * 3 + 2] = baseZ[i];
-    speeds[i] = (0.85 + Math.random() * 1.3)*(layer===1?depth.nearSpeed:layer===-1?depth.farSpeed:1);
+    speeds[i] = columnSpeeds[column];
     sizes[i] = range(layer===1?depth.nearSize:layer===-1?depth.farSize:depth.middleSize);
-    phases[i] = Math.random() * Math.PI * 2;
+    phases[i] = random() * Math.PI * 2;
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -254,6 +300,7 @@ export function createFallingDiamonds(scene) {
       uniform vec3 uLayerOpacity;
       uniform vec2 uNearFade;
       uniform float uNearMaxPixels;
+      uniform vec2 uSnowTop;
       varying float vGlint; varying float vDepthAlpha; varying float vNear;
       void main() {
         float tw = 0.4 + 0.6 * sin(uTime * 2.8 + aPhase);
@@ -264,6 +311,7 @@ export function createFallingDiamonds(scene) {
         vNear = 1.0-smoothstep(5.0,18.0,distance);
         float layerAlpha = aLayer>0.5 ? uLayerOpacity.z : aLayer< -0.5 ? uLayerOpacity.x : uLayerOpacity.y;
         vDepthAlpha = layerAlpha*smoothstep(uNearFade.x,uNearFade.y,distance);
+        vDepthAlpha *= 1.0-smoothstep(uSnowTop.x-uSnowTop.y,uSnowTop.x,position.y);
         // Perspective creates size change and parallax; positions never follow the camera.
         gl_PointSize = distance>0.0 ? clamp(aSize*uFlakeSize*(0.88+0.18*vGlint)*uPixelRatio*22.0/max(1.0,distance),1.2,mix(24.0,uNearMaxPixels,vNear)*uPixelRatio) : 0.0;
         gl_Position = projectionMatrix * mv;
@@ -290,6 +338,7 @@ export function createFallingDiamonds(scene) {
       uLayerOpacity: {value:new THREE.Vector3(depth.farOpacity,depth.middleOpacity,depth.nearOpacity)},
       uNearFade: {value:new THREE.Vector2(depth.fadeStart,depth.fadeEnd)},
       uNearMaxPixels: {value:depth.nearMaxPixels}, uSoftness: {value:depth.softness},
+      uSnowTop: {value:new THREE.Vector2(snowConfig.maxHeight,snowConfig.topFeather)},
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
     },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
@@ -308,12 +357,11 @@ export function createFallingDiamonds(scene) {
         arr[i * 3 + 1] -= dt * speeds[i] * snow.speed;
         arr[i * 3] += (snow.wind + Math.sin(elapsed * 0.9 + phases[i]) * snow.sway) * dt;
         arr[i * 3 + 2] = baseZ[i]+Math.sin(elapsed*0.45+phases[i])*(layers[i]>0?0.85:0.4);
-        const halfWidth=(layers[i]>0?24:layers[i]<0?45:33)*widthScale;
+        const halfWidth=width/2;
         if (arr[i * 3] < centerX-halfWidth) arr[i * 3] += halfWidth*2;
         if (arr[i * 3] > centerX+halfWidth) arr[i * 3] -= halfWidth*2;
-        if (arr[i * 3 + 1] < -6) {
-          arr[i * 3 + 1] = 48;
-          arr[i * 3] = centerX + (Math.random() - 0.5) * halfWidth*2;
+        if (arr[i * 3 + 1] < snowConfig.minHeight) {
+          arr[i * 3 + 1] += heightSpan;
         }
       }
       geo.attributes.position.needsUpdate = true;

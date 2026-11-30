@@ -1,4 +1,15 @@
-# 开发交接（2026-11-29）
+# 开发交接（2026-12-01）
+
+## 2026-12-01 保存版本
+
+当前版本已包含11月30日至12月1日的后续调整，下文11月29日的视觉描述仅作历史背景。最新实现和参数以 MODIFICATIONS.md 顶部、js/config.js 为准。静态预览方式不变。
+
+- 冬季全周山林背景、多层极光、自然雪面及局部撞击飞溅；螺旋上升火花、登顶金光与烟花同步。
+- 主星与36颗彩球在树形、星环、银河、星云之间保留，支持双向及中途反向；实体螺旋只在树形坐标显示，转场交给粒子，避免白带。
+- 星云半径30，三臂指向中心主星，内端半径3.2保留中心空隙；72%旋臂、28%环境散星，粒子尺寸倍率1.28。调参在 NEBULA_STYLE。
+- 新增模块：js/reference-effects.js、ring-motion.js、rise-trail.js、shape-motion.js、shape-ribbon.js、snow-surface.js、tree-ornaments.js。均需一起保留。
+- 本机验证脚本位于仓库外 ../winter-concepts：verify-rise-trail.mjs 与 verify-dust-handoff.mjs 通过；覆盖桌面/竖屏24组形态切换、36组亮部检查、12组中途反向及三臂向心/中心留白。实体手机性能未测。
+- 用户提供参考HTML的部分适配代码独立许可未确认；具体来源见 THIRD_PARTY_NOTICES.md，不能把 Three.js 的 MIT 声明当作整个参考页面的许可。
 
 ## 当前版本与运行
 

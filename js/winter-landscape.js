@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TREE_BASE_Y, WINTER_LANDSCAPE, GROUND_SNOW } from './config.js';
+import { snowDriftHeight } from './snow-surface.js';
 
 const TAU = 2 * Math.PI;
 
@@ -9,12 +10,14 @@ export function heightAt(x, z, settings = WINTER_LANDSCAPE) {
     + 0.16 * Math.cos(z * 0.15 - x * 0.039)
     + 0.07 * Math.sin(x * 0.27 + z * 0.12);
   const edge = THREE.MathUtils.smoothstep(distance, settings.clearingRadius, settings.forestInnerRadius);
-  return TREE_BASE_Y - settings.groundDrop + hills * settings.hillHeight * edge;
+  return TREE_BASE_Y - settings.groundDrop + hills * settings.hillHeight * edge + snowDriftHeight(x,z,settings);
 }
 
 function makeSnowfield(settings) {
+  const mobile = window.innerWidth < 768 || matchMedia('(pointer: coarse)').matches;
+  const segments = mobile ? settings.mobileGroundSegments : settings.groundSegments;
   const geometry = new THREE.PlaneGeometry(settings.groundRadius * 2, settings.groundRadius * 2,
-    settings.groundSegments, settings.groundSegments).rotateX(-Math.PI / 2);
+    segments, segments).rotateX(-Math.PI / 2);
   const positions = geometry.getAttribute('position');
   const colors = new Float32Array(positions.count * 3);
   const shadow = new THREE.Color(settings.snowShadow);
@@ -23,7 +26,7 @@ function makeSnowfield(settings) {
   const color = new THREE.Color();
   for (let index = 0; index < positions.count; index++) {
     const x = positions.getX(index), z = positions.getZ(index);
-    positions.setY(index, heightAt(x, z, settings));
+    positions.setY(index, heightAt(x, z, settings) + GROUND_SNOW.thickness);
     const slope = (heightAt(x + 1, z - 1, settings) - heightAt(x - 1, z + 1, settings));
     const drift = 0.11 * Math.cos(z * 0.28 + x * 0.074 + 1.2 * Math.sin(x * 0.091));
     const slopeLight = THREE.MathUtils.clamp(0.38 + drift - slope * 0.85, 0, 1);
@@ -32,9 +35,36 @@ function makeSnowfield(settings) {
     color.copy(shadow).lerp(light, tone).lerp(clearing, clearingShade).toArray(colors, index * 3);
   }
   geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  const textureSize = mobile ? settings.snowTextureSize/2 : settings.snowTextureSize;
+  const grains = new Uint8Array(textureSize * textureSize * 4);
+  let textureSeed = 20261130;
+  for (let index = 0; index < textureSize*textureSize; index++) {
+    textureSeed = (Math.imul(textureSeed, 1664525) + 1013904223) >>> 0;
+    const grain = textureSeed/4294967296;
+    const horizontal = (index%textureSize)/textureSize*Math.PI*2;
+    const vertical = Math.floor(index/textureSize)/textureSize*Math.PI*2;
+    const drift = Math.sin(vertical*3+Math.sin(horizontal*2)*0.8)*0.55
+      + Math.sin(horizontal*5+vertical*2)*0.25+Math.cos(horizontal*9-vertical*7)*0.2;
+    const ripples = Math.sin(vertical*23+Math.sin(horizontal*7)*1.6)*0.5
+      + Math.sin(horizontal*37+vertical*19)*0.3;
+    grains[index*4] = Math.round(128+drift*36+ripples*16+(grain-0.5)*24);
+    grains[index*4+1] = Math.round(232+grain*20);
+    grains[index*4+2] = 255; grains[index*4+3] = 255;
+  }
+  const bump = new THREE.DataTexture(grains, textureSize, textureSize, THREE.RGBAFormat);
+  bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.setScalar(settings.snowTextureRepeat);
+  bump.magFilter = THREE.LinearFilter;
+  bump.minFilter = THREE.LinearMipmapLinearFilter;
+  bump.generateMipmaps = true;
+  bump.anisotropy = 4;
+  bump.needsUpdate = true;
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
     vertexColors: true, metalness: GROUND_SNOW.baseMetalness,
     roughness: GROUND_SNOW.baseRoughness,
+    bumpMap: bump, bumpScale: settings.snowBumpScale,
+    roughnessMap: bump,
   }));
   mesh.layers.set(1);
   mesh.name = 'winter-snowfield';
@@ -70,7 +100,7 @@ function makeForest(settings, distant = false) {
     inner: settings.forestInnerRadius, outer: settings.forestOuterRadius, count: settings.forestCount,
     height: settings.pineHeight, dark: settings.pineDark, light: settings.pineEdge,
   };
-  const forest = new THREE.InstancedMesh(pineGeometry(), new THREE.MeshBasicMaterial(), layer.count);
+  const forest = new THREE.InstancedMesh(pineGeometry(), new THREE.MeshBasicMaterial({ fog: false }), layer.count);
   forest.name = distant ? 'winter-distant-forest' : 'winter-pine-ring';
   const instance = new THREE.Object3D();
   const dark = new THREE.Color(layer.dark);
@@ -96,14 +126,63 @@ function makeForest(settings, distant = false) {
   return forest;
 }
 
+function makeRidges(settings) {
+  const group = new THREE.Group();
+  group.name = 'reference-mountain-ridges';
+  settings.ridges.forEach((ridge, layer) => {
+    const positions = [], indices = [], colors = [];
+    const segments = 720, slopes = 20;
+    const baseColor = new THREE.Color(ridge.color);
+    const circumference = TAU * ridge.radius;
+    const cycles = Math.max(1, Math.round(circumference * ridge.frequency));
+    for (let index = 0; index <= segments; index++) {
+      const angle = index / segments * TAU;
+      const sample = angle * cycles;
+      const noise = 0.52 + 0.19 * Math.sin(sample + ridge.phase)
+        + 0.075 * Math.sin(angle * Math.round(cycles * 2.7) + ridge.phase * 1.7)
+        + 0.022 * Math.sin(angle * Math.round(cycles * 7.1) + ridge.phase * 0.3);
+      for (let slope = 0; slope <= slopes; slope++) {
+        const across = slope / slopes;
+        const distance = ridge.radius + (across - 0.5) * ridge.width;
+        const crest = Math.sin(across * Math.PI) ** 1.25;
+        const relief = 1 + 0.045 * Math.sin(angle * (cycles * 3) + across * 6 + ridge.phase);
+        const height = TREE_BASE_Y - 2 + ridge.height * noise * crest * relief;
+        positions.push(Math.sin(angle) * distance, height, -Math.cos(angle) * distance);
+        const shade = 0.82 + 0.16 * crest + 0.10 * Math.sin(angle * cycles + across * 3 + ridge.phase);
+        colors.push(baseColor.r * shade, baseColor.g * shade, baseColor.b * shade);
+        if (index < segments && slope < slopes) {
+          const offset = index * (slopes + 1) + slope;
+          const next = offset + slopes + 1;
+          indices.push(offset, offset + 1, next, offset + 1, next + 1, next);
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+      vertexColors: true, side: THREE.DoubleSide, fog: false,
+    }));
+    mesh.name = `reference-ridge-${layer}`;
+    group.add(mesh);
+  });
+  return group;
+}
+
 export function createWinterLandscape(scene) {
   const landscape = new THREE.Group();
   landscape.name = 'winter-landscape';
   const settings = WINTER_LANDSCAPE;
-  landscape.add(makeSnowfield(settings), makeForest(settings), makeForest(settings, true));
+  landscape.add(makeSnowfield(settings), makeRidges(settings), makeForest(settings), makeForest(settings, true));
   // Only the snow substrate receives this fill light.
   const snowLight = new THREE.HemisphereLight('#dfefff', '#31445f', GROUND_SNOW.baseLight);
   snowLight.layers.set(1);
   landscape.add(snowLight);
+  const detailLight = new THREE.DirectionalLight('#dbe9f4',settings.snowDetailLight);
+  detailLight.position.set(-28,15,12);
+  detailLight.layers.set(1);
+  landscape.add(detailLight);
   scene.add(landscape);
 }

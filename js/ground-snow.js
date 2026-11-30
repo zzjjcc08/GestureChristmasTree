@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GROUND_SNOW, WINTER_LANDSCAPE, INTRO_CONFIG, INTRO_VISUAL, TREE_BASE_Y, TREE_HEIGHT } from './config.js';
 import { heightAt } from './winter-landscape.js';
+import { SNOW_DRIFT_GLSL } from './snow-surface.js';
 
 // Shared with collision sampling: the star contacts the top of the central drift.
 export function snowContactHeight() {
@@ -8,15 +9,18 @@ export function snowContactHeight() {
 }
 
 const VERT = `
+  ${SNOW_DRIFT_GLSL}
   attribute vec4 aSeed, aMotion;
   attribute float aCapture;
+  attribute float aImpactOnly;
   uniform float uTime, uHit, uGrow, uAfterCrown, uScale;
   uniform vec4 uImpact; // radius, gravity, air drag, ground friction
   uniform vec4 uChain; // vortex start, ready, turn speed, blend duration
   uniform vec4 uSnow; // thickness relief, breath amplitude, twinkle Hz, strength
   uniform vec2 uSize;
-  uniform float uMaxPixels, uCrater, uTreeHeight, uTreeBase;
+  uniform float uMaxPixels, uCrater, uTreeHeight, uTreeBase, uGroundY;
   uniform float uArms, uTurns;
+  uniform float uRestOpacity,uImpactOpacity,uRestSize;
   varying float vLight, vAlpha, vSpark, vDepth;
   const float TAU = 6.28318530718;
   void main() {
@@ -25,6 +29,7 @@ const VERT = `
     p.y += sin(uTime * 0.43 + seed * TAU) * uSnow.y;
     float alpha = 1.0;
     float age = max(0.0, uHit);
+    float activity = 0.0;
     if (uHit >= 0.0 && aCapture > 0.5) {
       float angle = atan(position.z, position.x);
       float travelTime = min(age, aMotion.w);
@@ -50,7 +55,7 @@ const VERT = `
       float spiralA = currentA + angleDelta*vortex + turn*vortex + (aSeed.z-0.5)*0.26*vortex;
       float spiralR = mix(length(p.xz),targetR,vortex);
       p.xz = vec2(cos(spiralA),sin(spiralA))*spiralR;
-      p.y = mix(p.y,uTreeBase+0.06+sin(spiralA*2.0+seed*TAU)*0.12,vortex);
+      p.y = mix(p.y,uGroundY+snowDriftHeight(p.xz)+0.16+sin(spiralA*2.0+seed*TAU)*0.12,vortex);
       float born = 0.08+aSeed.y*0.87;
       float lift = smoothstep(born-0.16,born+0.08,uGrow)*vortex;
       float h = aSeed.y*0.97;
@@ -58,22 +63,26 @@ const VERT = `
       float treeA = angle+turn;
       vec3 tree = vec3(cos(treeA)*treeR,uTreeBase+h*uTreeHeight,sin(treeA)*treeR);
       p = mix(p,tree,lift);
+      activity = max(smoothstep(0.01,0.25,max(0.0,height)),vortex*(1.0-lift));
       alpha = 1.0-smoothstep(0.68,1.0,uGrow);
       // Refill the disturbed bed only after the captured flakes have faded at the tree.
       if (uGrow >= 1.0) {
         p = position;
         alpha = smoothstep(0.8,4.0,uAfterCrown);
+        activity = 0.0;
       }
     }
     float twinkle = pow(0.5+0.5*sin(uTime*uSnow.z*TAU*(0.7+seed*0.6)+aSeed.w*TAU),16.0);
     vLight = 0.68+aSeed.z*0.24+twinkle*uSnow.w;
     float pulse = uHit < 0.0 ? 0.0 : exp(-age*3.5)*aCapture;
     vLight += pulse*0.6;
-    vAlpha = alpha;
-    vSpark = step(0.9,aSeed.w);
+    vAlpha = alpha*mix(uRestOpacity,uImpactOpacity,activity);
+    vAlpha *= mix(1.0,activity,aImpactOnly);
+    vSpark = 0.0;
     vec4 mv = modelViewMatrix*vec4(p,1.0);
     vDepth = length(mv.xyz);
     float size = mix(uSize.x,uSize.y,aSeed.z*aSeed.z);
+    size *= mix(uRestSize,1.0,activity);
     gl_PointSize = clamp(size*uScale/max(0.5,-mv.z),1.0,uMaxPixels);
     gl_Position = projectionMatrix*mv;
   }
@@ -103,20 +112,29 @@ const FRAG = `
 export function createGroundSnow(scene) {
   const cfg = GROUND_SNOW;
   const mobile = window.innerWidth < cfg.mobileWidth || matchMedia('(pointer: coarse)').matches;
-  const count = mobile ? cfg.mobileCount : cfg.desktopCount;
+  const baseCount = mobile ? cfg.mobileCount : cfg.desktopCount;
+  const extraCount = mobile ? cfg.mobileImpactExtraCount : cfg.impactExtraCount;
+  const count = baseCount + extraCount;
   let state = cfg.seed;
   const random = () => ((state = (Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   const positions = new Float32Array(count*3), seeds = new Float32Array(count*4);
   const motions = new Float32Array(count*4), captured = new Float32Array(count);
+  const impactOnly = new Float32Array(count);
   let affectedCount=0;
   for (let i=0;i<count;i++) {
     // One continuous density field, independent of impactRadius. The broad plateau
     // keeps the landing patch as dense as its surroundings; only distant snow thins.
     let angle, r;
-    do {
+    if (i >= baseCount) {
+      impactOnly[i] = 1;
       angle=random()*Math.PI*2;
-      r=Math.sqrt(random())*cfg.radius;
-    } while(random()>cfg.distantDensity+(1-cfg.distantDensity)*Math.exp(-Math.pow(r/cfg.nearRadius,4)));
+      r=Math.sqrt(random())*cfg.impactRadius;
+    } else {
+      do {
+        angle=random()*Math.PI*2;
+        r=Math.sqrt(random())*cfg.radius;
+      } while(random()>cfg.distantDensity+(1-cfg.distantDensity)*Math.exp(-Math.pow(r/cfg.nearRadius,4)));
+    }
     const x = Math.cos(angle)*r, z = Math.sin(angle)*r;
     const s=random(), q=random(), noise=random(), glint=random();
     const relief = cfg.relief*(0.5+0.25*Math.sin(x*0.53+z*0.23)+0.25*Math.cos(z*0.66-x*0.17));
@@ -140,6 +158,7 @@ export function createGroundSnow(scene) {
   geometry.setAttribute('aSeed',new THREE.BufferAttribute(seeds,4));
   geometry.setAttribute('aMotion',new THREE.BufferAttribute(motions,4));
   geometry.setAttribute('aCapture',new THREE.BufferAttribute(captured,1));
+  geometry.setAttribute('aImpactOnly',new THREE.BufferAttribute(impactOnly,1));
   const chain = INTRO_CONFIG.transition, impact = INTRO_VISUAL.impact;
   const material = new THREE.ShaderMaterial({
     vertexShader:VERT,fragmentShader:FRAG,
@@ -150,9 +169,11 @@ export function createGroundSnow(scene) {
       uSnow:{value:new THREE.Vector4(cfg.relief,cfg.breatheAmplitude,cfg.twinkleHz,cfg.twinkleStrength)},
       uSize:{value:new THREE.Vector2(...cfg.size)},uMaxPixels:{value:cfg.maxPixels},
       uCrater:{value:cfg.craterDepth},uTreeBase:{value:TREE_BASE_Y},uTreeHeight:{value:TREE_HEIGHT},
+      uGroundY:{value:TREE_BASE_Y+snowContactHeight()},
       uArms:{value:impact.arms},uTurns:{value:impact.turns},
       uWhite:{value:new THREE.Color(cfg.white)},uBlue:{value:new THREE.Color(cfg.blue)},
       uOpacity:{value:cfg.opacity},uBrightness:{value:cfg.brightness},
+      uRestOpacity:{value:cfg.restingOpacity},uImpactOpacity:{value:cfg.impactOpacity},uRestSize:{value:cfg.restingSize},
       uFade:{value:new THREE.Vector2(cfg.distantFadeStart,cfg.distantFadeEnd)},
     },
     transparent:true,depthWrite:false,blending:THREE.NormalBlending,

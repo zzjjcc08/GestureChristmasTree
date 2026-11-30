@@ -1,3 +1,55 @@
+## 2026-12-01 · 星云中心留白
+
+三条星云旋臂不再贴到中心主星：内端半径由 0.65 调整为 3.2，尖端仍保持近乎完全向心，主星周围形成清晰留白圈；远端继续恢复银河的高度起伏和宽度。星尘、轻纱与散星层保持不变。
+
+关键参数：`NEBULA_STYLE.armInnerRadius=3.2`、`armTaperRadius=11`。改动集中在 `js/config.js` 与 `js/shape-motion.js`；验证脚本同步检查尖端距离 3.0–3.5、向心夹角、散星比例和中途反向。
+
+## 2026-12-01 · 星云三臂向心、银河加宽与散星放大
+
+星云三条旋臂现在使用同一套 `nebulaArmPoint`/`nebulaArmTaper`：内端半径收至 `0.65`、高度和横向扰动同步收窄，三个尖端都朝 `NEBULA_STYLE.centerY` 的中心主星；远端才恢复 5.6 的高度起伏。旋臂比例调整为 72%，臂外仍保留 28% 环境散星。
+
+银河臂宽由 `armSpread/armThickness` 控制，星云中的树身碎钻、枝叶点和轻纱粒子按 `pointScale=1.28` 放大，普通环境粒子也保留，不会只剩三条亮带。相关改动在 `js/shape-motion.js`、`js/shape-ribbon.js`、`js/config.js`、`js/shaders.js`、`js/foliage.js`、`js/veil.js`。
+
+验证：`node verify-rise-trail.mjs` 与 `node verify-dust-handoff.mjs` 均通过；后者额外检查三个尖端的向心夹角、环境散星比例、半径/高度范围、12 组中途反向和彩球保留。
+
+## 2026-12-01 · 星云爆散、中心球体层次与星环流动光点
+
+本轮按已确认的 Three.js 粒子形态参考思路继续在现有 ShaderMaterial/BufferGeometry 上实现，没有新增依赖。星云半径由 21.2 扩展到 30，旋臂高度由 2.2 提升到 5.6，并将旋臂比例调整为 70%；其余 30% 保留为近、中、远层的环境散星，底部用柔性 floorY=-3.8 约束，不裁成平面。36 颗彩色玻璃球与中心主星继续保留。
+
+树切到星云时使用共享 uNebulaRelease：首 0.15 秒先释放，随后快速爆散，最后减速落入星云目标；同一套树/环/星云/银河目标仍由 shapeWeights 计算，中途反向时保留当前权重，返回不会跳位。爆散只作用于粒子位置，不添加实体白带；树形 TubeGeometry 仍只在原树坐标显示。
+
+星环的中心粒子球与环带分别计算亮度：中心增加冰蓝边缘、朝向光和细微表面纹理，环带加入低对比度的局部流动簇与稀疏 glint，避免全局曝光抬高后过曝。RING_STYLE.tilt 改为 0.12 以减少正面横向压扁；环间空隙、36 颗挂饰和中心金色主星保持。
+
+改动文件：`js/config.js`、`js/shape-motion.js`、`js/shape-ribbon.js`、`js/scene.js`、`js/shaders.js`、`js/foliage.js`、`js/veil.js`、`js/tree-ornaments.js`。关键参数集中在 `NEBULA_STYLE.radius/armFraction/armHeight/floorY`、`SHAPE_TRANSITION.nebulaReleasePower/nebulaBurstDistance`、`RING_STYLE.coreLightGain/coreRimGain/clusterContrast/clusterSpeed`。
+
+验证：`node verify-rise-trail.mjs` 通过（桌面/竖屏、24 组形态切换、曝光检查）；`node verify-dust-handoff.mjs` 通过（12 组中途反向、实体细线仅树形、36 彩球、星云分布、爆散关键帧）。截图输出在 `C:/Users/zjc/Desktop/GestureChristmasTree/winter-concepts/nebula-burst-3.png`、`nebula-burst-13.png`、`nebula-burst-32.png`、`dust-handoff-ring.png`、`dust-handoff-nebula.png`。
+
+## 2026-12-01 · 双向星尘接力、取消白带与银河结构加强
+
+本节替代下节“星环轨道弧”和 SHAPE_RIBBON.ringOpacity 的做法。实体 TubeGeometry 仅在树形原位显示，完全取消实体线向星环/银河/星云的几何变形；离开树形的早段按路径分段拆散，由同一批带四形态目标的星尘接续，返回时先收拢光点，再在原位恢复树形细线。星环与转场中段没有连续实体白带，避免管线被拉伸或交叉成宽面。
+
+星尘在星环目标处分布到内外环带的实际宽度，不再挤在两条轨道中心线上；保留层间空隙，短暂变形时增加独立横向散落，避免堆成窄白带。粒子亮度和闪烁独立调节，密集针叶保持低亮，侧视及转场中段的叠亮控制保留。星云的旋臂聚集比例从58%提高到82%，减小臂的高度厚度，保留背景游离星点；镜头仍在星云内部，主星居中，36颗彩球保留。
+
+本轮修改 js/config.js、js/shape-ribbon.js、js/shape-motion.js、js/shaders.js、js/scene.js，更新本文件和 THIRD_PARTY_NOTICES.md；没有新增运行文件或依赖。开场下落、落地点、相机、雪地、极光、手势、照片与许愿代码未作本轮修改。
+
+参数集中在 js/config.js：SHAPE_RIBBON.dissolveStart/dissolveEnd/dissolveScatter 控制双向细线与星尘交接；scatterRange 控制变形散落范围；dustOpacity/ringDustGain/glintGain/glintFraction 控制光点亮度；pointSize/maxPixels 限制粒子尺寸。RING_STYLE.particleLightGain=1.18、sandOpacity=0.65、pointOpacity=0.58 控制星环主体粒子。NEBULA_STYLE.armFraction=0.82、winding=0.19、armSpread=0.22、armThickness=1.15、armHeight=2.2 控制银河旋臂比例、卷曲、宽度和高度；SHAPE_RIBBON.winding 与其同步为0.19。
+
+继续借鉴此前检索确认的 threejs-galaxy-shader 与 Three.js 官方自定义属性粒子示例的组织思路（MIT），没有复制新的外部源码或加入库。独立实现细线分段拆散、四目标星尘和双向接力。
+
+验证：node verify-rise-trail.mjs 通过，覆盖桌面/竖屏共24组形态切换与36组亮部检查；node verify-dust-handoff.mjs 通过，另外覆盖12组中途反向、实体线仅在树形显示/不参与变形、返回细线恢复、36颗彩球保持与银河旋臂分布。无脚本、着色器或资源错误。已检查星环、返树中间帧和银河星尘截图；窗口模拟不是实体手机性能测试。未提交或推送GitHub。
+
+## 2026-11-30 · 四形态光丝衔接与星环亮度平衡
+
+新增 js/shape-ribbon.js，保留树形实体细光丝，底端渐细并沿原路径生长；星环时成为两段轨道弧，银河与星云时连续转成三臂星尘。js/shape-motion.js 统一 tree/ring/nebula/galaxy 四权重、目标分布和转场弧线，支持四种形态之间的12种有向切换。js/scene.js、js/shaders.js、js/foliage.js、js/veil.js 和 js/tree-ornaments.js 接入共享权重，保留原有粒子、中央金星与36颗彩球。
+
+星环过曝修正仅作用于星环及其变形过程：提前压低密集针叶，限制碎钻像素尺寸，按侧视压缩程度减弱叠加，并降低转场聚集时的亮度。收到“太淡”反馈后，适度恢复独立光点、轻纱与轨道弧，保留环间空隙与侧视防叠亮。光丝按截面中心计算差速轨道，再叠加细小截面偏移，避免轨道角速度差把同一截面撕成宽白带。没有调整全局曝光或环境亮度。星云近镜头彩球按中心距离柔化，避免穿过镜头时覆盖整屏，仍使用同一批36颗实例。
+
+调参位置：js/config.js 的 RING_STYLE 中 pointOpacity=0.52、sandOpacity=0.55、needleOpacity=0.06 分别控制光点、细粒和针叶；particleGain=0.95、edgeGain=0.36、transitionGain=0.68 控制基础亮度、侧视与转场中段；innerBrightness=0.74 保留内外环差异；pointScale=0.9、glintGain=0.7 控制尺寸和闪烁。中央金星由 starCoreGain/starFlareGain/starGlowGain 控制。SHAPE_RIBBON.ringOpacity=0.85 控制轨道弧，dustOpacity 控制星尘。SHAPE_TRANSITION 控制2.4秒变形时长和错峰。GALAXY_STYLE、NEBULA_STYLE 控制旋臂、范围和空间厚度；NEBULA_STYLE.ornamentNearFade 控制彩球近镜头过渡。
+
+概念参考：https://github.com/AmitDigga/threejs-galaxy-shader（MIT），借鉴其几何/着色器分工及旋臂随机分布思路；Three.js官方自定义属性粒子示例（MIT）。本轮实现为项目代码，没有复制候选仓库源码，没有新运行依赖。现有用户HTML来源与许可未明的说明保持有效。当前为本地修改，未提交或推送。
+
+浏览器回归通过：桌面1600×880与竖屏390×844共24组形态切换；3种视角、6个转场时点、2种窗口尺寸共36组亮部检查；开场、登顶烟花同步、重播、36颗彩球和粒子数量保留均通过。脚本、着色器和资源无错误。另通过星云近镜头彩球截图检查。此验证不代表真实移动设备60fps测试。
+
 # 当前版本：枝叶圣诞树、右上角流星入场、彗星式主星（2026-11-29，Claude 接手）
 
 本节取代下方所有关于“螺旋线树身”“右侧边缘入场”“针芒主星”的说明。分支 `claude/meteor-and-fir-tree`，已本地提交，未推送。
@@ -572,3 +624,116 @@ js/intro-snow.js 保留原采样函数及入口名称，场景入口改为委托
 ## 2026-11-30 · 回退到地面雪粒放大版本
 
 按用户要求，恢复 before-tree-finale-20261130 的配置、开场、螺旋线、枝叶与效果代码，并恢复立体星修改前的 veil.js。仅保留地面雪粒放大：GROUND_SNOW.size=[0.08,0.21]、maxPixels=14；原连续雪域密度、冲击飞溅、极光、镜头、松林等此前实现保留。撤回之后的树体放大、变速上升、光带改造、彩色挂饰、树身配色与登顶新星爆、立体树顶星。后加的 tree-ornaments.js、crown-burst.js 已移出活动项目；回退前完整项目文件备份（不含 .git/node_modules）位于项目外的 winter-concepts/saved-before-rollback-20261130-213338。回退未改 Git 历史；随后按用户要求提交此版本至其 GitHub 仓库。
+
+
+## 2026-11-30 · 改为直接复制参考螺旋火花
+
+用户明确要求直接使用参考原代码。js/rise-trail.js替换上一版近似算法：TRAIL_VERT、EMBER_VERT、POINT_FRAG三段Shader从用户christmas-tree.html逐字提取，不添加自制线段拖尾；接入处仅将EMBER_VERT地面高度0.04替换为当前TREE_BASE_Y+0.04。原漂移、下落初速度、阻力1.6、重力1.4、0.9至2.3秒火花寿命、闪烁及透明度算法均保留。桌面采用原solo数量9000星尘+7000火花，手机3200+2500。
+
+出生位置改用当前白色TubeGeometry使用的ribbonCurve.getPointAt，并按当前grow匹配进度，避免粒子与白线不重合。重播和形态隐藏仍接入现有时钟。RISE_TRAIL只保留有效的数量与color配置；运动/透明度参数位于rise-trail.js原Shader内。GROUND_SNOW.brightness从0.8降至0.6，粒子大小密度、天空飘雪、冲击运动与树亮度不变。来源许可说明见THIRD_PARTY_NOTICES.md，无新增库，尚未推送。
+
+## 2026-11-30 · 参考上升拖尾、扩大登顶爆发与低机位
+
+新增js/rise-trail.js，适配用户HTML的TRAIL_VERT/EMBER_VERT。GPU按出生时间计算星尘漂移、掉落火花阻力重力、亮度衰减和末段闪烁。位置由当前starPositionAt采样，读取同一开场时钟；只在螺旋上升及其短暂余辉阶段显示，重播自动复位，切换其他形态隐藏。不修改下落拖尾或连续螺旋。桌面6000星尘+1800火花，手机2200+650，用一个BufferGeometry和一次Points绘制。
+
+配置集中于RISE_TRAIL：count/mobileCount、emberCount/mobileEmberCount、life、drift/fallSpeed、opacity、size/maxPixels、emberGravity/emberDrag、color/emberColor。js/scene.js接入update。
+
+REFERENCE_FX.crownRadius从15增至20，crownParticles从7000增至9600，手机2800增至3600，继续使用世界水平双层扩散。ORBIT_CAMERA.groundClearance从1.8降至0.6，groundBlend从0.9降至0.45，沿地面滑动方案及原拖动范围保留。来源见THIRD_PARTY_NOTICES.md，未新增依赖。尚未提交或推送。
+
+## 2026-11-30 · 自由观察改为沿地面滑动
+
+按用户确认撤回新增的俯仰范围收紧，ORBIT_CAMERA.minPitch恢复原值-0.42，maxPitch仍为原值0.55。取消保持球面半径的抬升修正；自由相机先完整计算原始轨道位置，只对接近地面时的Y坐标作软碰撞修正，XZ坐标及输入俯仰值不受碰撞影响，因此继续拖动时可沿地面移动。接触区采用连续一阶导数的分段二次过渡，groundBlend=0.9控制提前过渡距离，groundClearance=1.8控制雪面以上安全距离，离开接触区立即恢复原轨道，无额外碰撞惯性或弹回。开场镜头不变。仅修改js/config.js、js/scene.js及本文档，无新增依赖。
+
+## 2026-11-30 · 自由观察防止穿地
+
+按用户确认，在js/config.js新增ORBIT_CAMERA配置：minPitch=-0.18、maxPitch=0.55、minZoom=15、maxZoom=40、groundClearance=1.8。js/interact.js拖动与滚轮读取同一范围；js/scene.js在缓动前再次约束目标，防止其他输入绕过边界。开场结束后的自由观察对相机当前位置采样heightAt，加雪层厚度与安全间距，必要时保持观察半径沿球面上提相机，并复核新位置地形高度。左右360度环绕与现有缓动保留，开场镜头不变。无新增依赖或第三方代码，尚未推送GitHub。
+
+## 2026-11-30 · 极光紫粉色与交叠层次
+
+按用户确认，仅修改js/config.js和js/aurora.js的极光表现：绿色主体保留，紫色改为#9674ff、violetMix=0.48，新增粉色#ef87c5、pinkMix=0.34。颜色沿各层不同相位的褶皱与高度带混入光幕本身，取代独立叠加的紫色亮斑，避免整片天空泛白。
+
+六层光幕从后向前合成，在前层下缘与主体覆盖区适度衰减后层贡献（layerSeparation=0.38），并略微区分各层亮度；rim=0.2加强柔和边缘。参数集中于AURORA的violet/pink、violetMix/pinkMix、layerSeparation和rim。层数、布局、运动速度、天空世界坐标、山体、相机、树和烟花保持原配置。沿用现有着色器独立调整，未引入新库或新第三方代码。
+
+## 2026-11-30 · 参考样式与环绕天空补充
+
+本轮最终参数：树高17.6、底部半径7.2；主螺旋采用TubeGeometry而非依赖WebGL线宽，TREE_STYLE.ribbonThickness=0.028，透明度0.45，保持清晰连续轨迹。彩色球体与枝条随树半径一起展开。地面雪粒size=[0.08,0.21]、maxPixels=14保持原值。
+
+远山使用带前后坡面与顶点明暗的闭合网格，降低山脊频率和亮度；三层高度16.1/20.7/25.3，比上一版提高15%。参数在WINTER_LANDSCAPE.ridges。山体在固定天空球内，遮挡极光下沿。
+
+极光改为共用同一套亮度计算的六层光幕，取消独立低层强度。不同倾斜、相位和速度驱动光幕轮廓交错飘动，内部保留束状光纹；绿色主色，青蓝过渡、局部紫色。交叠亮度按覆盖量压缩。参数在AURORA：layers（当前Shader上限8）、baseHeight/layerRise/height、sway/ribbonTilt/ribbonDrift、intensity/overlapCompression、blueMix/violetMix。天空保持世界坐标固定，不跟随相机。
+
+js/reference-effects.js适配用户提供HTML的烟花拖尾、粒子运动与登顶双层金色扩散。烟花爆心改为世界坐标中围绕树的360度分布，用错开的方位角与小随机扰动减少连续重复方向；保留调用方传入的指定爆心。REFERENCE_FX.distributionRadius/heightRange/angleStep/angleJitter控制分布；automaticDelay/automaticInterval控制自动节奏；crownRadius/crownParticles控制登顶爆发。未新增库，未修改下落相机、碰撞时间轴、手势、照片或许愿逻辑。当前改动尚未提交或推送。
+
+## 2026-11-30 · 按用户提供 HTML 适配树与背景
+
+基于地面雪粒放大后的已保存版本，直接适配 christmas-tree.html 的彩色玻璃球高光算法、连续细螺旋进度着色器。新增 js/tree-ornaments.js，以一个 InstancedMesh 渲染36颗球，随现有 grow 出现、随树形切换淡出，继承 root 的旋转与视角。
+
+树身降低外圈轻纱和内部雾的占比，增强细针叶，保留冰蓝暗部与银白针尖。螺旋取消额外堆积的粒子，采用0.45透明度的细连续轨迹，前端亮度和沿线微闪烁独立可调。背景加强绿色主色、压低蓝紫占比和远林灰雾，继续使用固定世界坐标的全周极光，未改下落/相机/碰撞和地面雪参数。
+
+参数位于 js/config.js：TREE_ORNAMENTS（数量/半径/间距/色盘/高光/透明度）、TREE_STYLE（螺旋透明度/头部亮度/微闪烁/半径扰动，碎钻与轻纱透明度）、TREE_FOLIAGE（针叶/内部微粒/小灯）、AURORA与WINTER_LANDSCAPE（背景）。保留树顶星、照片、许愿和手势。
+
+原版备份：项目外 winter-concepts/before-reference-style-20261130。预览 http://127.0.0.1:6933/?v=reference-style-1 ，R 重播。
+
+
+用户补充：背景按参考HTML加入三层远山，恢复其午夜蓝天空和深蓝地面底色。山体固定在世界坐标，以360度闭合轮廓适配环绕视角；半径及高度按参考比例缩放以位于当前天空内部。山体参数在 WINTER_LANDSCAPE.ridges（radius/height/frequency/phase/color），背景颜色在 THEMES.silver.bgTop/bgMid/bgBot 及 WINTER_LANDSCAPE.snowShadow/snowLight/clearingLight。保持树、挂饰、开场相机与已接受的地面粒子雪不变。
+
+
+## 2026-11-30 · 光晕硬边、水平登顶爆发与极光保色
+
+按用户纠正，落地割裂针对主星光晕而非雪。falling-star.js仅让halo/glow/flare关闭深度测试，避免光学辉光被地面深度截出水平硬边；核心保留遮挡。未修改雪、落点、碰撞或镜头时间轴。
+
+reference-effects.js将登顶爆发放入scene世界坐标，中心由root.localToWorld跟随树顶，方向不继承树身倾斜；移除沿方位的高度斜率与下坠，保留crownThickness=0.06的薄随机厚度。
+
+极光总强度仍0.42，新增AURORA.saturation=1.12、highlightCompression=0.7：合成后轻微提饱和度，使用同一峰值系数压缩全部颜色通道，替代逐通道指数映射，减少高光趋白。没有新增库或外部代码。桌面/手机开场、重播、形态切换与固定天空检查通过；另外捕捉落地前后帧核对光晕，无脚本/着色器/资源错误。尚未推送。
+
+## 2026-12-01 · 光丝底端、连续返树与沉浸星云
+
+新增 js/shape-motion.js，为主碎钻、轻纱、枝叶、彩球和光丝提供共享变形权重、旋绕弧线和星云目标生成。SHAPE_TRANSITION.duration=2.4 秒，以五次缓动控制统一进度，低处粒子稍早归位；在变形中再次切换会从当前权重继续，不重置位置。js/scene.js 的金星和取景也使用相同进度。返树时白色光丝从下往上揭示，避免立即显示整条线。原有下落镜头、手势、许愿和照片逻辑沿用。
+
+js/shaders.js 的光丝底端抬高0.5单位、向树内收拢18%，在最初14%的路径平滑衔接回既有路径，起端透明度渐入。TubeGeometry 的路径参数从弧长还原为实际曲线参数，js/rise-trail.js 采用同一参数采样，避免火花与光丝揭示错位。光丝在星云中舒展为弧形轨迹，保留原几何体和管径。
+
+RING_STYLE.innerBrightness=0.67，按轨道半径对主粒子、轻纱和枝叶共同降低内环透明度，边界平滑过渡；金星和彩球不受该系数影响。内外圈彩球各18颗的分布保持。
+
+NEBULA_STYLE.radius=[4.9,21.2]，最大范围相对原13单位约扩大63%；centerY=4.8、heightScale=0.4，使星尘位于雪面上方。散落星云复用原有36000颗主碎钻、24000颗轻纱、全部枝叶与36颗彩球，不再隐藏这些层。金星移到中心。cameraDistance=14.5，镜头处于星云内部，近、中、远景与镜头后方均有星尘，不为展示完整外轮廓而拉远。保留手动旋转和缩放。
+
+本轮修改 js/config.js、js/shaders.js、js/scene.js、js/foliage.js、js/veil.js、js/tree-ornaments.js、js/rise-trail.js，新增 js/shape-motion.js。新变形代码由本项目实现，无新增运行依赖；参考Three.js自定义属性粒子示例及此前SaturnWebGL的组织思路，未复制其场景代码。既有用户提供HTML的独立许可未确认说明不变。
+
+桌面1600×880与手机390×844浏览器检查通过：完整开场、返树逐帧可见性、彩球数量保持36、两圈各18、星云金星中心、粒子数量一致、变形中途切换无位置重置、近远景分布和镜头位于星云内部。已检查树、星环、返树中间帧和星云截图，无脚本/着色器/资源错误。此结果不等同于真实手机60fps测试。未提交或推送GitHub。
+
+## 2026-12-01 · 彩球分布到内外星环
+
+保留原有36颗玻璃彩球，按交替索引分配到内外两圈，各18颗。两圈等角度分布并错开半个间距，内圈半径由 RING_STYLE.innerOrnamentRadius=[6.2,6.8] 控制，外圈继续使用 ornamentRadius=[10,10.25]。各圈用独立参考半径归一化角速度，同圈保持间距，内圈比外圈转得稍快。树形位置、材质和已有变形过程沿用现有实现。修改 js/config.js、js/tree-ornaments.js；无新依赖、无外部代码复制，继续沿用此前SaturnWebGL（MIT）的轨道组织参考。未提交或推送。
+
+## 2026-11-30 · 雪面细节与完整星环变形
+
+新增 js/snow-surface.js：CPU地形与GPU地面特效共用相同的积雪起伏公式，中心增量为0，保留原碰撞时间和落点。js/winter-landscape.js 增加宽缓雪堆、512像素多尺度雪纹/细颗粒凹凸及粗糙度贴图，保留非金属材质；用低强度定向补光表现起伏。桌面220段、手机128段，手机纹理降为256像素。雪面颜色和主体亮度关系沿用此前确认值。地面螺旋及飞溅转漩涡同步采样新雪面，未修改下落镜头和主星粒子。
+
+新增 js/ring-motion.js：统一轨道目标生成、CPU采样及GLSL轨道运动。内环稍快、外环稍慢，带微小偏心和高度起伏；针叶线段成对映射，避免变成长线。js/shaders.js 的主粒子、js/veil.js 的外围细粒、js/foliage.js 的针叶和灯点均复用原有几何体参与变形。js/tree-ornaments.js 的同一批36颗玻璃球移至外环外缘，统一角速度保持间距；不重新创建或淡出挂饰。少量环粒子带短拖尾。
+
+js/scene.js 统一平滑变形进度；金色树顶星持续可见并移动至星球中心，切回树形后归位。星环默认反向轻倾，避免与当前视线重合成一条亮带。取景随形态平滑调整，竖屏完整展示星环；保留用户旋转和缩放，开场镜头不变。重播重置变形状态。其他形态沿用既有行为。
+
+关键参数均在 js/config.js：WINTER_LANDSCAPE.snowDriftAmplitude/snowDriftScale/snowBumpScale/snowTextureRepeat/snowTextureSize/snowDetailLight 控制雪面；RING_STYLE 的 centerY、tilt、innerBand、outerBand、orbitSpeed、speedPower、waveHeight、waveSpeed、transitionRate 控制星环。ornamentRadius/ornamentScale 控制彩球轨道与尺寸，needleOpacity/pointOpacity/sandOpacity 控制密集细节亮度；trailFraction/trailSeconds 控制少量短拖尾；framePadding 控制取景留白。
+
+参考方向：SaturnWebGL 的GPU轨道组织和粒子土星案例的差速轨道思路。当前轨道/变形/雪纹代码为本项目实现，未复制候选仓库代码，无新运行库。已通过GitHub许可API核实 SaturnWebGL 与 Three.js 均标注MIT；既有用户提供HTML适配代码的许可说明不变。
+
+检查包括桌面与手机尺寸的完整开场、树形到星环及切回的逐帧可见性、星星中心位置、36颗彩球数量、旋转观察、重播、雪面顶点与碰撞高度一致性；已检查实际截图及脚本/着色器/资源错误。地面保护回归覆盖两个缩放距离和四个方位。性能检查不代表真实手机60fps承诺。未提交或推送GitHub。
+
+## 2026-11-30 · 自然雪面、开场落雪与落地飞溅补充
+
+### 后续确认：均匀飘雪与登顶同步烟花
+
+js/veil.js 将不同宽度的随机雪层统一为同一世界雪域，按三维分区生成带随机偏移的粒子。默认14400颗，每列拥有固定世界下落速度；同列高度间距保持自然差异，底部循环保留横坐标，不重新随机扎堆。近景大雪花仍限制占比，保留透视、轻摆和顶部柔化，雪域不跟随镜头。参数集中在 INTRO_VISUAL.snow.distribution（seed、baseCount、width、jitter），范围由 centerX、widthScale、minHeight、maxHeight、depth.farZ/nearZ 控制。
+
+js/scene.js 将登顶的绝对时间传给 js/reference-effects.js：星顶扩散与3朵环绕烟花共享同一时间戳，烟花使用独立的短淡入，不等待原自动烟花延迟。REFERENCE_FX.crownFireworkCount=3、crownFireworkFade=0.07；automaticDelay 仅用于随后的自动烟花。重播清除烟花和登顶状态。
+
+桌面及手机尺寸浏览器检查通过，无脚本、着色器或资源错误。默认雪域64个空间分箱的数量变异系数：初始约0.023，连续运动120秒后约0.027；世界速度检查只有浮点舍入误差。两种尺寸均验证3朵烟花起始时间等于登顶扩散时间。已检查登顶截图、重播及形态切换。新增实现无外部代码复制或新依赖，继续使用现有Three.js MIT依赖。未推送GitHub。
+
+雪面使用粗糙非金属材质和程序化细颗粒凹凸，静止粒子降低透明度和尺寸；碰撞时才显现主要飞溅。雪面高度与中央碰撞高度一致。WINTER_LANDSCAPE 的 snowShadow、snowLight、clearingLight 与 GROUND_SNOW.baseLight 小幅降低，突出树身，未改变树顶星或全局曝光。
+
+新增 GROUND_SNOW.impactExtraCount=2000、mobileImpactExtraCount=800，只在落点周围补充碰撞粒子，平时隐藏；桌面参与飞溅数量由3868增至5868。仍由原碰撞时间触发，保留原重力、阻力及速度差。
+
+地面旋转螺旋改为独立世界地面层，SEA_VERT 按当前世界横坐标采样与雪地相同的地形公式，保留原旋转、揭示和波动；VISUAL_CONFIG.seaSurfaceClearance=0.24，最低距雪面0.04，避免被实体雪面盖住。飞溅过渡漩涡高度也对齐雪面，保持正常深度遮挡。
+
+RISE_TRAIL 的 sizeGain、lightGain、streakTime、streakOpacity 控制增强后的下落火花及短线拖尾。INTRO_VISUAL.snow 的 minHeight=-6、maxHeight=110、topFeather=16 控制预铺高空落雪范围和顶端柔化，世界下落速度未变。
+
+修改涉及 js/config.js、js/winter-landscape.js、js/ground-snow.js、js/scene.js、js/shaders.js、js/rise-trail.js、js/veil.js；无新增依赖。桌面与手机模拟开场、落地、成树、重播和形态切换检查通过，无脚本、着色器或资源错误；已检查首帧、碰撞和最终画面截图。不代表真实设备60fps保证。未推送GitHub。

@@ -17,6 +17,10 @@ export function createAurora(scene) {
     uSpan:{value:AURORA.height}, uSway:{value:AURORA.sway},
     uLayers:{value:AURORA.layers}, uIntensity:{value:AURORA.intensity},
     uVioletMix:{value:AURORA.violetMix}, uContrast:{value:AURORA.beamContrast},
+    uPinkMix:{value:AURORA.pinkMix}, uSeparation:{value:AURORA.layerSeparation},
+    uSaturation:{value:AURORA.saturation}, uHighlight:{value:AURORA.highlightCompression},
+    uBlueMix:{value:AURORA.blueMix}, uDrift:{value:AURORA.ribbonDrift},
+    uTilt:{value:AURORA.ribbonTilt}, uOverlap:{value:AURORA.overlapCompression},
     uFolds:{value:AURORA.folds}, uFine:{value:AURORA.fine},
     uDecay:{value:AURORA.decay}, uRim:{value:AURORA.rim},
     uSpeed:{value:AURORA.speed}, uFlow:{value:AURORA.flowSpeed},
@@ -24,6 +28,7 @@ export function createAurora(scene) {
     uMint:{value:new THREE.Color(AURORA.mint)},
     uBlue:{value:new THREE.Color(AURORA.blue)},
     uViolet:{value:new THREE.Color(AURORA.violet)},
+    uPink:{value:new THREE.Color(AURORA.pink)},
     uTop:{value:new THREE.Color()}, uMid:{value:new THREE.Color()},
     uBottom:{value:new THREE.Color()},
     uHorizonHaze:{value:new THREE.Color(WINTER_LANDSCAPE.horizonHaze)},
@@ -37,8 +42,11 @@ export function createAurora(scene) {
       varying vec3 vSky;
       uniform float uTime,uHeight,uRise,uSpan,uSway,uLayers;
       uniform float uIntensity,uVioletMix,uContrast,uFolds,uFine,uDecay,uRim;
+      uniform float uPinkMix,uSeparation;
+      uniform float uSaturation,uHighlight;
+      uniform float uBlueMix,uDrift,uTilt,uOverlap;
       uniform float uSpeed,uFlow,uAtmosphere;
-      uniform vec3 uMint,uBlue,uViolet,uTop,uMid,uBottom;
+      uniform vec3 uMint,uBlue,uViolet,uPink,uTop,uMid,uBottom;
       uniform vec3 uHorizonHaze;
       uniform float uHorizonHazeStrength;
       uniform vec3 uLowArc;
@@ -54,20 +62,23 @@ export function createAurora(scene) {
       void main(){
         vec3 p=normalize(vSky);
         float angle=atan(p.x,-p.z),t=uTime*uSpeed;
-        vec3 night=mix(uBottom,uMid,smoothstep(-.65,.12,p.y));
-        night=mix(night,uTop,smoothstep(.18,.85,p.y));
+        vec3 night=mix(uBottom,uMid,smoothstep(0.,.12,max(p.y,0.)));
+        night=mix(night,uTop,smoothstep(.12,.6,max(p.y,0.)));
         float haze=smoothstep(-.25,.015,p.y)*(1.-smoothstep(.015,.24,p.y));
         night=mix(night,uHorizonHaze,haze*uHorizonHazeStrength);
         vec3 curtains=vec3(0.);
-        for(int i=0;i<4;i++){
-          float id=float(i);if(id>=uLayers)break;
-          float flow=angle-t*uFlow;
-          // Boundary shape is fixed in space; only light inside it flows.
+        float overlap=0.;
+        for(int i=0;i<8;i++){
+          if(float(i)>=uLayers)break;
+          float id=uLayers-1.-float(i);
+          float drift=t*uDrift*(.7+id*.13);
+          float flow=angle-t*uFlow*(.8+id*.17)+id*1.7;
           float arc=2.*sin((angle-uLowArc.y)*.5);
           float dip=uLowArc.x*exp(-pow(arc/uLowArc.z,2.));
           float edge=uHeight+id*uRise-dip
-            +uSway*(.55*sin(3.*angle+id*.9)
-                    +.45*sin(5.*angle+id*1.5));
+            +uTilt*sin(angle+id*1.8+sin(drift*.37)*.18)
+            +uSway*(.55*sin((2.+mod(id,2.))*angle+id*.9+drift)
+                    +.45*sin(5.*angle+id*1.5-drift*.63));
           float h=(vSky.y-edge)/uSpan;
           float w=warp(flow,t,id)+.018*sin(h*5.+14.*sin(flow)+id);
           float dw=warp(flow+.01,t,id)-warp(flow,t,id);
@@ -78,26 +89,44 @@ export function createAurora(scene) {
           float fine=angularNoise(w,uFine,h*7.+t*.09);
           float vein=.5+.5*sin(63.*sin(w)+id*7.);
           float reach=mix(.50,1.55,fbm(w*1.,t*.06+id*9.));
-          float rays=smoothstep(-.065,.075,h)*exp(-max(h,0.)*uDecay/reach);
-          float band=exp(-abs(h)*25.);
+          float curtainFold=fbm(flow,t*.04+id*3.);
+          float rays=smoothstep(-.09,.07,h)*exp(-max(h,0.)*uDecay/reach);
+          float band=exp(-abs(h)*25.)*(.35+.65*curtainFold);
           float variation=.38+.62*fbm(flow,t*.09+id*9.);
-          float body=rays*(.045+1.8*ribs*mix(.35,1.,vein))*(.80+.20*fold);
-          vec3 shade=mix(uMint,uBlue,smoothstep(.01,.24,h));
+          float body=rays*(.045+1.8*ribs*mix(.35,1.,vein))*(.80+.20*fold)*(.35+.65*curtainFold);
+          float blueBand=smoothstep(.02,.65,h)*(.55+.45*sin(flow*2.+id));
+          vec3 shade=mix(uMint,uBlue,blueBand*uBlueMix);
+          float colorWave=.5+.5*cos(flow*1.3+id*1.9);
+          float violetArc=exp(-pow((h-.14)/.22,2.))*(.45+.55*pow(colorWave,2.))
+            *(.1+.9*pow(sin(id*2.1),2.));
+          float pinkArc=exp(-pow((h-.075)/.13,2.))
+            *(.4+.6*pow(.5+.5*sin(flow*1.7-id*1.2),3.))
+            *(.25+.75*pow(.5+.5*cos(id*1.7),2.));
+          shade=mix(shade,uViolet,min(.88,violetArc*uVioletMix*3.4));
+          shade=mix(shade,uPink,min(.85,pinkArc*uPinkMix*3.4));
           vec3 light=shade*(body+band*uRim*(.40+.60*fine));
-          // A faint violet arc confined to the upper/side curtain, not a tint wash.
-          float violetArc=exp(-pow((h-.27)/.10,2.))
-            *pow(.5+.5*cos(flow+.55),8.);
-          light+=uViolet*violetArc*uVioletMix;
           light+=uMint*exp(-abs(h)*20.)*.025;
           float envelope=1.-smoothstep(.65,1.,h);
-          curtains+=light*variation*envelope/(1.+id*.48);
+          float frontMask=smoothstep(-.08,.04,h)*(1.-smoothstep(.06,.30,h))
+            *(.45+.55*curtainFold)*uSeparation;
+          curtains*=1.-frontMask;
+          overlap*=1.-frontMask;
+          float depthGain=mix(1.08,.88,id/max(1.,uLayers-1.));
+          curtains+=light*variation*envelope*depthGain;
+          overlap+=rays*envelope;
         }
         vec3 air=mix(uMint,uBlue,.25)*exp(-pow((vSky.y-uHeight-10.)/35.,2.))*uAtmosphere;
         // Spatial boundary, never a timeline fade. All aurora light lives above
         // the same fixed world height, including atmospheric/violet accents.
         float highSky=smoothstep(uFloor.x,uFloor.x+uFloor.y,vSky.y);
-        vec3 light=(curtains*uIntensity+air)*highSky;
-        gl_FragColor=vec4(night+vec3(1.)-exp(-light),1.);
+        float normalization=pow(max(1.,overlap),uOverlap);
+        vec3 light=(curtains*uIntensity*.65/normalization+air)*highSky;
+        float luminance=dot(light,vec3(.2126,.7152,.0722));
+        light=max(vec3(0.),mix(vec3(luminance),light,uSaturation));
+        float peak=max(light.r,max(light.g,light.b));
+        // Compress all channels together to preserve hue at overlapping highlights.
+        light/=1.+peak*uHighlight;
+        gl_FragColor=vec4(night+light,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

@@ -67,6 +67,9 @@ export function createFallingStar(root, textures = {}) {
   const glow = sprite(glowTexture, STAR_STYLE.core);
   const flare = sprite(flareTexture, STAR_STYLE.glint);
   const core = sprite(glowTexture, STAR_STYLE.hot);
+  // Optical bloom/flare must not be sliced by the terrain depth buffer.
+  // The physical core keeps depth testing, so the star can still enter the snow.
+  for (const optical of [halo, glow, flare]) optical.material.depthTest = false;
 
   // ---- 光带拖尾 ----
   const segments = cfg.tailSegments, rows = segments + 1;
