@@ -20,6 +20,8 @@ import { createIntroCamera } from './intro-camera.js';
 import { createIntroSnow } from './intro-snow.js';
 import { createFallingStar } from './falling-star.js';
 import { createAurora } from './aurora.js';
+import { createFoliage } from './foliage.js';
+import { pickBranch, foliagePoint } from './tree-form.js';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -54,9 +56,9 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const starTex = createNeedleStarTexture();
   const effects = createStarEffects(root, scene, starTex);
-  const fallingStar = createFallingStar(root, starTex);
+  const fallingStar = createFallingStar(root);
   const veil = createGossamerVeil(root);
-  const polaris = createDiamondPolaris(root, starTex);
+  const polaris = createDiamondPolaris(root, starTex, fallingStar.textures);
   const diamondSnow = createFallingDiamonds(scene);
   const introSnow = createIntroSnow(scene);
   const aurora = createAurora(scene);
@@ -76,14 +78,22 @@ export function createStarlightScene(container, onPhotoClick) {
       uTime: { value: 0 }, uPixelRatio: { value: dpr },
       uSeaReveal: { value: 0 }, uPulseR: { value: 0 },
       uBass: { value: 0 }, uMid: { value: 0 }, uTreble: { value: 0 },
+      uSeaAlpha: { value: VISUAL_CONFIG.seaAlpha },
     },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true,
   });
   const seaPoints = new THREE.Points(seaGeo, seaMat);
   root.add(seaPoints);
 
-  // 2. 36000 颗极细碎钻树身
-  const shapes = buildTreeSandPositions(TREE_COUNT);
+  // 2. 枝叶树身：针叶线段、微粒和小灯（先画，碎钻叠在其上）
+  const foliage = createFoliage(root);
+  foliage.group.children.forEach((child) => { child.renderOrder = -1; });
+  let foliagePresence = 1;
+  const foliageSample = new Float32Array(5);
+  const sampleFoliage = (s) => foliagePoint(pickBranch(foliage.form, Math.random), s, Math.random, foliageSample);
+
+  // 3. 36000 颗碎钻：成树时是枝梢霜晶和螺旋光带，也负责星环/银河/星云等形态
+  const shapes = buildTreeSandPositions(TREE_COUNT, sampleFoliage);
   const curPos = new Float32Array(shapes.tree);
   let targetPos = shapes.tree;
   const treeGeo = new THREE.BufferGeometry();
@@ -102,21 +112,21 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const treeMat = new THREE.ShaderMaterial({
     vertexShader: TREE_SAND_VERT, fragmentShader: TREE_SAND_FRAG,
-    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: dpr }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uBeat: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uPixelRatio: { value: dpr }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uBeat: { value: 0 }, uSand: { value: 1 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true,
   });
   root.add(new THREE.Points(treeGeo, treeMat));
 
-  // 3. 两条极纤细流光银丝
-  const ribbonMat1 = new THREE.LineBasicMaterial({ color: 0xe6f5ff, transparent: true, opacity: 0.48 });
-  const ribbonMat2 = new THREE.LineBasicMaterial({ color: 0xb7e4ff, transparent: true, opacity: 0.24 });
-  const ribbonGeo1 = buildSpiralRibbonGeometry(TREE_STYLE.turns, 0, 1.07, 420);
-  const ribbonGeo2 = buildSpiralRibbonGeometry(TREE_STYLE.auxiliaryTurns, Math.PI, 1.07, 420);
+  // 4. 领航星画出的螺旋光丝（辅助光丝默认关闭，见 TREE_STYLE.auxiliaryRibbonOpacity）
+  const ribbonMat1 = new THREE.LineBasicMaterial({ color: 0xe6f5ff, transparent: true, opacity: TREE_STYLE.ribbonOpacity, blending: THREE.AdditiveBlending, depthWrite: false });
+  const ribbonMat2 = new THREE.LineBasicMaterial({ color: 0xb7e4ff, transparent: true, opacity: TREE_STYLE.auxiliaryRibbonOpacity });
+  const ribbonGeo1 = buildSpiralRibbonGeometry(TREE_STYLE.turns, 0, TREE_STYLE.spiralRadius, 420);
+  const ribbonGeo2 = buildSpiralRibbonGeometry(TREE_STYLE.auxiliaryTurns, Math.PI, TREE_STYLE.spiralRadius, 420);
   const ribbon1 = new THREE.Line(ribbonGeo1, ribbonMat1);
   const ribbon2 = new THREE.Line(ribbonGeo2, ribbonMat2);
   root.add(ribbon1, ribbon2);
 
-  // 4. 动态满钻雪花相框小吊坠（支持 0 张空相册、文件夹自动扫图、网页随时多选追加）
+  // 5. 动态满钻雪花相框小吊坠（支持 0 张空相册、文件夹自动扫图、网页随时多选追加）
   const photoGroup = new THREE.Group();
   root.add(photoGroup);
   let photoMeshes = [];
@@ -244,7 +254,9 @@ export function createStarlightScene(container, onPhotoClick) {
     aurora.reset();
     photoGroup.children.forEach((cg) => cg.scale.setScalar(0.001));
     activeShape = 'tree'; targetPos = shapes.tree;
-    ribbon1.visible = ribbon2.visible = veil.group.visible = polaris.group.visible = true;
+    ribbon1.visible = veil.group.visible = polaris.group.visible = true;
+    ribbon2.visible = TREE_STYLE.auxiliaryRibbonOpacity > 0;
+    foliagePresence = 1;
   }
 
   function setTheme(key) {
@@ -262,9 +274,10 @@ export function createStarlightScene(container, onPhotoClick) {
     aurora.setTheme(th);
     scene.fog.color.set(th.sceneBg);
 
-    ribbonMat1.color.set(th.ribbonColor);
+    ribbonMat1.color.set(th.ribbonColor).lerp(new THREE.Color('#ffffff'), 0.6);
     ribbonMat2.color.set(th.accent);
     veil.setTheme(th);
+    foliage.setTheme(th);
     polaris.setTheme(th);
     diamondSnow.setTheme(th);
     effects.setEffectTheme(key, th);
@@ -294,7 +307,7 @@ export function createStarlightScene(container, onPhotoClick) {
     targetPos = shapes[key];
     const isTree = key === 'tree';
     ribbon1.visible = isTree;
-    ribbon2.visible = isTree;
+    ribbon2.visible = isTree && TREE_STYLE.auxiliaryRibbonOpacity > 0;
     veil.group.visible = isTree;
     polaris.group.visible = isTree;
     return true;
@@ -398,13 +411,18 @@ export function createStarlightScene(container, onPhotoClick) {
       const pop = Math.min(1, afterCrown / 0.85);
       const easeOut = 1 - Math.pow(1 - pop, 3);
       starOpacity = easeOut;
-      starScale = easeOut * (1 + 0.06 * Math.sin(elapsed * 2.5) + ctrl.beat * 0.18);
+      starScale = easeOut * (1 + ctrl.beat * 0.18); // 树顶星大小恒定，只随音乐节拍轻跳
       treeMat.uniforms.uSweep.value = Math.min(1.2, afterCrown * 0.75);
       seaMat.uniforms.uPulseR.value = Math.min(28, afterCrown * 14);
     }
 
     veil.update(elapsed, grow);
     veil.group.visible = grow > 0.001 && activeShape === 'tree';
+    // 枝叶只属于树形：切到其他形态时散开淡出，碎钻恢复满亮度
+    foliagePresence += ((activeShape === 'tree' ? 1 : 0) - foliagePresence) * Math.min(1, dt * 3.2);
+    treeMat.uniforms.uSand.value = 1 + (TREE_STYLE.sandAlpha - 1) * foliagePresence;
+    foliage.update({ time: elapsed, grow, presence: foliagePresence, sweep: treeMat.uniforms.uSweep.value, beat: ctrl.beat,
+      pixelScale: renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) });
 
     // 缓缓优雅自转
     if (ctrl.autoSpin && introTime >= introFrame.boundaries.rise) treeSpin += dt * (introFrame.active ? 0.08 : 0.16);
@@ -465,7 +483,7 @@ export function createStarlightScene(container, onPhotoClick) {
 
     diamondSnow.update(dt, elapsed);
     introSnow.update(introFrame);
-    fallingStar.update(introFrame, dt);
+    fallingStar.update(introFrame, dt, camera);
     aurora.update(introFrame);
     effects.updateTransients(dt, elapsed);
     composer.render();

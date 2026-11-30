@@ -52,7 +52,9 @@ export function createIntroCamera(config = INTRO_CONFIG) {
     const offset=add(scale(right,(anchor[0]*2-1)*halfHeight*aspect),scale(up,(1-anchor[1]*2)*halfHeight));
     const environmentFocus=[config.startX,config.startHeight,0];
     const environmentHalfHeight=dot(sub(environmentFocus,first.cameraPosition),forward)*Math.tan(fov*Math.PI/360);
-    const environmentOffset=add(scale(right,(anchor[0]*2-1)*environmentHalfHeight*aspect),scale(up,(1-anchor[1]*2)*environmentHalfHeight));
+    // 入场定格画面单独取景：让流星从右上角沿对角线划到 entryAnchor 附近，再交给跟随。
+    const entry=(aspect<1 && settings.entryAnchorPortrait) || settings.entryAnchor || anchor;
+    const environmentOffset=add(scale(right,(entry[0]*2-1)*environmentHalfHeight*aspect),scale(up,(1-entry[1]*2)*environmentHalfHeight));
     const environmentTarget=sub(environmentFocus,environmentOffset);
     let cameraTarget=mix(environmentTarget,sub(focus,offset),follow);
     if(target && follow>.99){

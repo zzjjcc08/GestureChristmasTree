@@ -14,25 +14,32 @@ python -m http.server 8932 --bind 127.0.0.1
 
 ## 最新视觉与时间轴
 
-- 金色主星、蓝白粒子树，绿色为主的极光搭配少量蓝紫色光带。
-- 开头注意力留给极光和飘雪；1.25 秒起流星在画外飞行，亮度和尾迹提前建立。
-- 从靠近右上角的右边缘划入，斜向左下；不从极光中淡入。横屏约 2.3–2.4 秒入画，390×844 竖屏约 2.9 秒入画。
-- 3.1 秒起镜头用 1.1 秒渐进跟随。位置/目标独立阻尼、速度 lead、构图活动区、朝向速度限制，避免硬锁主星。
-- 3.75 秒与原下落轨迹匹配位置、速度和加速度；约 8.773526 秒接触地面积雪。保留落地飞溅、地面漩涡、星星螺旋上升与成树链路，约 24.3 秒结束。
+2026-11-29 由 Claude 接手，分支 `claude/meteor-and-fir-tree`（本地提交，未推送）。详细说明见 MODIFICATIONS.md 顶部。
+
+- 树身是分层枝叶的冷杉（针叶线段 + 微粒 + 薄雾），枝梢挂霜晶碎钻，一条螺旋光带和三股暖色小灯沿领航星轨迹缠绕；不再是螺旋线树。
+- 金色主星是彗星式外观：白热核心、柔光、固定细十字星芒、连续光带拖尾、少量火花；入场到登顶是同一颗星。
+- 1.2 秒在画外起飞，16:9 约 2.2 秒从右上角入画（竖屏约 2.9 秒从右侧上部），沿一条弧线减速，3.6 秒并入斜向下落主轨迹；3.1 秒起镜头渐进跟随。
+- 约 8.777 秒接触积雪，其后飞溅、漩涡、螺旋上升、成树链路和时长不变，约 24.3 秒结束。
 
 ## 代码定位
 
 | 文件 | 职责与调参 |
 | --- | --- |
-| js/config.js | INTRO_CONFIG.entry：入场起点、初速、时间、微扰；cameraFollow：阻尼、lead、构图、接管时间；FALLING_STAR：粒子数、发射率、尾迹寿命和散落；AURORA、INTRO_VISUAL、TREE_STYLE：极光/雪/碰撞/树形参数 |
-| js/intro.js | 纯时间轴采样 sampleIntro、边界 introBoundaries、五次 Hermite 入场与原下落接轨 |
-| js/intro-camera.js | 本轮新增镜头控制器，弹簧状态、速度提前量、构图活动区、落地前回接原镜头 |
-| js/scene.js | 相机控制器接入、四元数平滑、重播重置、成树后视角交互 |
-| js/falling-star.js | 下落主星的核心、内外粒子与长拖尾生命周期 |
-| js/aurora.js | 世界高空极光 |
-| js/veil.js | 世界空间的远中近分层飘雪 |
-| js/intro-snow.js | 地面积雪及碰撞飞溅/漩涡过渡 |
+| js/config.js | 所有可调参数：TREE_FOLIAGE（枝叶/小灯）、TREE_STYLE（螺旋光带/霜晶/轻纱）、INTRO_CONFIG（轨迹、entry 入场、cameraFollow 镜头）、FALLING_STAR 与 STAR_STYLE（主星）、THEMES、AURORA、INTRO_VISUAL |
+| js/tree-form.js | 枝条骨架与枝叶采样（针叶、霜晶共用） |
+| js/foliage.js | 针叶线段、微粒、薄雾、小灯及其着色器和生长动画 |
+| js/falling-star.js | 主星头部、光带拖尾、火花；同时导出柔光和星芒贴图给树顶星 |
+| js/intro.js | 时间轴采样 sampleIntro、边界 introBoundaries、入场曲线、starPositionAt（拖尾回溯用） |
+| js/intro-camera.js | 开场镜头跟随控制器 |
+| js/scene.js | 组装场景、驱动时间轴、形态与主题切换 |
+| js/effects.js | 上升阶段撒下的星尘、银河雨、烟花、许愿星 |
+| js/veil.js | 外圈轻纱、树顶星、世界空间飘雪 |
+| js/aurora.js / js/intro-snow.js | 高空极光 / 地面积雪与飞溅 |
 | THIRD_PARTY_NOTICES.md | 参考来源、适配说明及许可 |
+
+## 单文件版
+
+`tools/build-single.mjs` 把整个项目打成一个可直接双击打开的 HTML（Three.js、样式、相框图片全部内嵌，约 3 MB）：`npx esbuild --version` 可用的环境下执行 `node tools/build-single.mjs . 圣诞树.html`（需先 `npm i esbuild`）。单文件版不含 MediaPipe 模型，手势控制和 photos 文件夹扫描不可用，其余功能相同。
 
 ## 用户明确要求
 
@@ -42,6 +49,8 @@ python -m http.server 8932 --bind 127.0.0.1
 
 ## 验证与限制
 
-已通过 30/60/120Hz 横竖屏镜头与右边缘入画数值检查、3.75 秒接轨连续性、原碰撞时刻和接触后镜头一致性检查。实际无头 Chrome 检查了连续入画截图、390×844 模拟、重播、极光世界变换固定、飘雪速度、首次碰撞帧雪花响应及后续成树；未发现运行或着色器错误。尚未做实体手机帧率测试，连续截图不等于实时视频视觉验收，最终观感仍以用户预览为准。
+本轮用无头 Chromium 软件渲染按固定时间步截图检查了横屏和 390×844 竖屏的完整开场、形态与主题切换、重播，控制台无错误。未验证：真实显卡下的亮度和泛光、实时帧率（粒子量明显增加，手机可能吃力）、摄像头手势、照片挂件与新树形的遮挡、连续视频观感。
 
-验证脚本、JSON 和截图保存在本机仓库外的父文件夹 GestureChristmasTree 内，没有作为网页资源上传。最近一次边缘入画检查为 check-side-entry.mjs，浏览器回归为 verify-meteor-entry-browser.mjs，数值回归为 verify-meteor-entry-numerical.mjs 和 verify-camera-follow.mjs。更换机器后可按上述断言重新验证。
+已知待办：横屏下底部按钮栏仍压住树底；成树画面极光只露出顶部一条；参考页面 christmas-tree.html 的作者与许可未确认，公开发布前需要用户确认。
+
+Codex 时期的验证脚本保存在原开发机的仓库外，不在本仓库内；其中关于入画时刻和轨迹的断言已不适用于新轨迹。

@@ -86,3 +86,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## 用户提供的参考页面 christmas-tree.html（作者与许可未知）
+
+2026-11-29 用户提供了一个单文件粒子圣诞树页面作为树形参考。`js/tree-form.js` 与 `js/foliage.js` 中的造树方法改编自该文件：分层下垂枝条的生成、沿枝条扁平体积散布短针叶线段、内部薄雾、沿螺旋排布小灯，以及 mulberry32 可复现随机数。坐标系、参数、配色、着色器的生长/散开动画以及与本项目碎钻粒子的衔接为本项目实现；没有使用该文件的音乐、字体、文字、烟花或场景代码。
+
+该文件内没有作者署名或许可声明。在公开发布或分发本仓库之前，需要确认该页面的来源与许可；如无法确认，应将这两个文件替换为独立实现。

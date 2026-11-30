@@ -74,6 +74,8 @@ export async function clearUploadedPhotos() {
 
 // 优先读取启动脚本自动生成的 ./photos/manifest.json；完全没有也不报错，兼容任何开源空仓库
 export async function loadFolderPhotos() {
+  // 直接双击打开的单文件版（file://）读不了文件夹，只用网页内添加的照片
+  if (location.protocol === 'file:') return [];
   try {
     const res = await fetch(`./photos/manifest.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return [];

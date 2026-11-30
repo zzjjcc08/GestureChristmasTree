@@ -49,6 +49,7 @@ export function createGossamerVeil(root) {
       uniform float uTime;
       uniform float uGrow;
       uniform float uPixelRatio;
+      uniform float uVeilAlpha;
       varying float vAlpha;
       varying float vKind;
       varying float vSpark;
@@ -68,7 +69,7 @@ export function createGossamerVeil(root) {
 
         float isMist = step(0.8, aKind);
         float baseAlpha = mix(0.38 + 0.54 * tw + flash * 0.48, 0.095 + 0.08 * tw, isMist);
-        vAlpha = rev * outerFade * baseAlpha;
+        vAlpha = rev * outerFade * baseAlpha * uVeilAlpha;
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float rawSz = mix(1.6 + 1.85 * tw + flash * 2.8, 6.2 + 5.2 * tw, isMist);
@@ -109,6 +110,7 @@ export function createGossamerVeil(root) {
       uTime: { value: 0 },
       uGrow: { value: 0 },
       uPixelRatio: { value: dpr },
+      uVeilAlpha: { value: TREE_STYLE.veilAlpha },
     },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
   });
@@ -122,7 +124,7 @@ export function createGossamerVeil(root) {
 }
 
 // 2. 树顶「满钻镶嵌碎钻北极星」（480 颗独立闪耀火彩的小碎钻）
-export function createDiamondPolaris(root, starTex) {
+export function createDiamondPolaris(root, starTex, starLook = {}) {
   const starGroup = new THREE.Group();
   starGroup.position.set(0, TREE_BASE_Y + TREE_HEIGHT + 0.52, 0);
   root.add(starGroup);
@@ -189,27 +191,35 @@ export function createDiamondPolaris(root, starTex) {
   const gemStarPoints = new THREE.Points(geo, mat);
   starGroup.add(gemStarPoints);
 
-  const sheenMat = new THREE.SpriteMaterial({ map: starTex, color: STAR_STYLE.core, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  // 与流星同一套外观：柔光 + 固定细十字星芒（不再用会伸缩的针芒贴图）
+  const sheenMat = new THREE.SpriteMaterial({ map: starLook.flare || starTex, color: STAR_STYLE.glint, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
   const sheenSprite = new THREE.Sprite(sheenMat);
-  sheenSprite.scale.set(2.9, 2.9, 1);
+  sheenSprite.scale.set(4.4, 4.4, 1);
   starGroup.add(sheenSprite);
+  const glowMat = new THREE.SpriteMaterial({ map: starLook.glow || starTex, color: STAR_STYLE.core, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glowSprite = new THREE.Sprite(glowMat);
+  glowSprite.scale.set(3.4, 3.4, 1);
+  starGroup.add(glowSprite);
 
   return {
     group: starGroup,
     update(time, opacity, scaleMul, invRootQuat, camQuat) {
-      mat.uniforms.uTime.value = time; mat.uniforms.uOpacity.value = opacity; sheenMat.opacity = opacity * 0.42;
+      mat.uniforms.uTime.value = time; mat.uniforms.uOpacity.value = opacity; sheenMat.opacity = opacity * 0.6; glowMat.opacity = opacity * 0.55;
       starGroup.scale.setScalar(Math.max(0.001, scaleMul));
       starGroup.quaternion.copy(invRootQuat).multiply(camQuat);
-      gemStarPoints.rotation.y = Math.sin(time * 0.85) * 0.35;
-      gemStarPoints.rotation.z = Math.sin(time * 0.5) * 0.08;
+      // 不再左右摆动（摆动会让星芒看起来一伸一缩），只保留极轻微的倾斜呼吸
+      gemStarPoints.rotation.y = 0;
+      gemStarPoints.rotation.z = Math.sin(time * 0.5) * 0.03;
     },
-    setTheme(th) { mat.uniforms.uTint.value.set(STAR_STYLE.particle); sheenMat.color.set(STAR_STYLE.core); },
+    setTheme(th) { mat.uniforms.uTint.value.set(STAR_STYLE.particle); sheenMat.color.set(STAR_STYLE.glint); glowMat.color.set(STAR_STYLE.core); },
   };
 }
 
 // 3. World-space snowfall: distant dust, middle flakes and sparse foreground flakes.
 export function createFallingDiamonds(scene) {
-  const COUNT = 4800;
+  // 雪域随流星的斜向轨迹向右加宽，数量同比增加，密度与原来一致。
+  const widthScale = INTRO_VISUAL.snow.widthScale, centerX = INTRO_VISUAL.snow.centerX;
+  const COUNT = Math.round(4800 * widthScale);
   const depth = INTRO_VISUAL.snow.depth;
   const pos = new Float32Array(COUNT * 3);
   const speeds = new Float32Array(COUNT);
@@ -223,7 +233,7 @@ export function createFallingDiamonds(scene) {
     const layer = i < Math.floor(COUNT*depth.nearFraction) ? 1
       : i < Math.floor(COUNT*(depth.nearFraction+depth.farFraction)) ? -1 : 0;
     layers[i] = layer;
-    pos[i * 3] = (Math.random() - 0.5) * (layer===1?48:layer===-1?90:66);
+    pos[i * 3] = centerX + (Math.random() - 0.5) * (layer===1?48:layer===-1?90:66) * widthScale;
     pos[i * 3 + 1] = -6 + Math.random() * 54;
     baseZ[i] = range(layer===1?depth.nearZ:layer===-1?depth.farZ:depth.middleZ);
     pos[i * 3 + 2] = baseZ[i];
@@ -298,12 +308,12 @@ export function createFallingDiamonds(scene) {
         arr[i * 3 + 1] -= dt * speeds[i] * snow.speed;
         arr[i * 3] += (snow.wind + Math.sin(elapsed * 0.9 + phases[i]) * snow.sway) * dt;
         arr[i * 3 + 2] = baseZ[i]+Math.sin(elapsed*0.45+phases[i])*(layers[i]>0?0.85:0.4);
-        const halfWidth=layers[i]>0?24:layers[i]<0?45:33;
-        if (arr[i * 3] < -halfWidth) arr[i * 3] += halfWidth*2;
-        if (arr[i * 3] > halfWidth) arr[i * 3] -= halfWidth*2;
+        const halfWidth=(layers[i]>0?24:layers[i]<0?45:33)*widthScale;
+        if (arr[i * 3] < centerX-halfWidth) arr[i * 3] += halfWidth*2;
+        if (arr[i * 3] > centerX+halfWidth) arr[i * 3] -= halfWidth*2;
         if (arr[i * 3 + 1] < -6) {
           arr[i * 3 + 1] = 48;
-          arr[i * 3] = (Math.random() - 0.5) * halfWidth*2;
+          arr[i * 3] = centerX + (Math.random() - 0.5) * halfWidth*2;
         }
       }
       geo.attributes.position.needsUpdate = true;

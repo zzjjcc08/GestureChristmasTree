@@ -37,21 +37,22 @@ function descentPosition(fall, config) {
     mix(config.startHeight,TREE_BASE_Y,fall),-Math.sin(fall*Math.PI)*2];
 }
 
-// Incoming meteor joins the original descent with matching position and velocity.
-// Camera follows the unperturbed subject so small flight tremors do not shake it.
+// 流星入场：从画外高速斜向飞入，沿一条平滑弧线减速并入下落主轨迹。
+// 起点由“入场速度 + 接轨点状态”反推（匀变速的梯形公式），保证整段是一条不打弯的弧线；
+// 接轨处位置、速度、加速度都与下落轨迹一致。镜头跟随的也是这条轨迹。
 function incomingPosition(t, config) {
   const e=config.entry, duration=e.join-e.start;
   const u=clamp((t-e.start)/duration);
   const at=time=>descentPosition(sampleDescent((time-config.emerge)/config.fall,config),config);
   const end=at(e.join), before=at(e.join-0.001), after=at(e.join+0.001);
   const velocity=end.map((_,i)=>(after[i]-before[i])/0.002);
-  // Quintic Hermite: continuous acceleration at the descent handoff too.
   const acceleration=end.map((v,i)=>(after[i]-2*v+before[i])/0.000001);
   return end.map((p,i)=>{
-    const a=e.startPosition[i], b=e.startVelocity[i]*duration, c=0;
+    const a=e.startPosition ? e.startPosition[i] : p-(e.startVelocity[i]+velocity[i])*duration/2;
+    const b=e.startVelocity[i]*duration;
     const d=p-a-b, v=velocity[i]*duration-b, acc=acceleration[i]*duration*duration;
     const c3=10*d-4*v+acc/2, c4=-15*d+7*v-acc, c5=6*d-3*v+acc/2;
-    return a+b*u+c*u*u+c3*u**3+c4*u**4+c5*u**5;
+    return a+b*u+c3*u**3+c4*u**4+c5*u**5;
   });
 }
 
@@ -69,6 +70,22 @@ export function introBoundaries(config = INTRO_CONFIG) {
   return { revealed, contact, landed, pullback, rise, crowned, end: landed + config.transition.finish };
 }
 
+// 只取主星位置（拖尾光带逐点回溯用）：与 sampleIntro 的 starPosition 完全一致。
+export function starPositionAt(time, config = INTRO_CONFIG, boundaries = introBoundaries(config)) {
+  const b = boundaries, t = Math.max(0, time);
+  if (t >= b.rise) {
+    const p = clamp((t - b.rise) / (b.crowned - b.rise));
+    const grow = 0.25 * p + 0.75 * (0.5 - 0.5 * Math.cos(p * Math.PI));
+    const radius = TREE_BASE_R * TREE_STYLE.spiralRadius, angle = grow * Math.PI * 2 * TREE_STYLE.turns;
+    const opening = smooth(grow / config.spiralOpen);
+    return [Math.cos(angle) * (1 - grow) * radius * opening,
+      TREE_BASE_Y + grow * (TREE_HEIGHT + 0.52), Math.sin(angle) * (1 - grow) * radius * opening];
+  }
+  if (t >= b.landed) return [0, TREE_BASE_Y, 0];
+  if (t < config.entry.join) return incomingPosition(t, config);
+  return descentPosition(sampleDescent(clamp((t - b.revealed) / config.fall), config), config);
+}
+
 export function sampleIntro(time, config = INTRO_CONFIG) {
   const b = introBoundaries(config);
   const t = Math.max(0, time);
@@ -80,7 +97,7 @@ export function sampleIntro(time, config = INTRO_CONFIG) {
   const p = clamp((t - b.rise) / (b.crowned - b.rise));
   // Keep the original slow spiral and its pace through the middle of the tree.
   const grow = 0.25 * p + 0.75 * (0.5 - 0.5 * Math.cos(p * Math.PI));
-  const radius = TREE_BASE_R * 1.07;
+  const radius = TREE_BASE_R * TREE_STYLE.spiralRadius;
   const landing = [0, TREE_BASE_Y, 0];
   const falling = descentPosition(fall, config);
   const cameraSubject=t<config.entry.join ? incomingPosition(t,config) : falling;

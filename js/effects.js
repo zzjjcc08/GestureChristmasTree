@@ -1,6 +1,6 @@
 // 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层冰蓝碎钻烟花与许愿星
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES, INTRO_VISUAL, STAR_STYLE } from './config.js';
+import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES, INTRO_VISUAL, STAR_STYLE, TREE_STYLE } from './config.js';
 
 const GEM_SPARK_VERT = `
   attribute float aLife;
@@ -174,11 +174,12 @@ export function createStarEffects(root, scene, starTex) {
   function resetTrail() { leadPool.clear(); leadSprite.visible = halo.visible = satellites.visible = false; previousLead = null; trailBudget = 0; }
 
   function updateLeadStar(p, visible, fadeOut, emitNow, position = null, trailLifeScale = 1, time = 0, dt = 0) {
-    leadSprite.visible = halo.visible = satellites.visible = visible;
+    // 头部外观统一由 falling-star.js 绘制；这里只负责沿途撒下的星尘。
+    leadSprite.visible = halo.visible = satellites.visible = false;
     if (!visible) return;
     const h = Math.max(0, Math.min(1, p));
     const y = TREE_BASE_Y + h * (TREE_HEIGHT + 0.52);
-    const r = Math.max(0, (1 - h) * (TREE_BASE_R * 1.07));
+    const r = Math.max(0, (1 - h) * (TREE_BASE_R * TREE_STYLE.spiralRadius));
     const angle = h * Math.PI * 2 * 5.5;
     const x = position ? position[0] : Math.cos(angle) * r;
     const z = position ? position[2] : Math.sin(angle) * r;

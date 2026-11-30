@@ -13,6 +13,7 @@ export const THEMES = {
     treeColors: ['#ffffff', '#409ef5', '#e7f5ff', '#72bdff', '#ffffff', '#287edb', '#99ceff'],
     seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
     ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#ccecff',
+    needleDeep: '#183866', needle: '#6a99de', needleTip: '#d6e6ff', bulb: '#ffc98a', bulbCool: '#9ac8ff',
   },
   champagne: {
     name: '冷白月光', sceneBg: '#020611',
@@ -21,6 +22,7 @@ export const THEMES = {
     treeColors: ['#ffffff', '#b0dcff', '#ecf8ff', '#85c7fa', '#ffffff', '#c5e7ff', '#e4f4ff'],
     seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
     ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#e3f4ff',
+    needleDeep: '#22406c', needle: '#8fb4e6', needleTip: '#eef5ff', bulb: '#ffd9a8', bulbCool: '#cfe4ff',
   },
   rose: {
     name: '浅蓝冰晶', sceneBg: '#020817',
@@ -29,6 +31,7 @@ export const THEMES = {
     treeColors: ['#edf8ff', '#66b8fa', '#ffffff', '#9bd3ff', '#d7eeff', '#7ac3ff', '#ffffff'],
     seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
     ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#bde4ff',
+    needleDeep: '#143a70', needle: '#5aa0ec', needleTip: '#cfe6ff', bulb: '#ffc98a', bulbCool: '#8fd0ff',
   },
   emerald: {
     name: '霜白银河', sceneBg: '#010713',
@@ -37,12 +40,14 @@ export const THEMES = {
     treeColors: ['#ffffff', '#9bdcff', '#e8faff', '#74c4f3', '#ffffff', '#bceaff', '#d9f2ff'],
     seaCrest: '#f4fbff', seaMid: '#b4dcf6', seaDeep: '#193557',
     ribbonColor: '#70bbff', starTint: '#f8fcff', photoRim: '#d7f2ff',
+    needleDeep: '#17405e', needle: '#74b4dc', needleTip: '#dff3ff', bulb: '#ffcf96', bulbCool: '#a8e4ff',
   },
 };
 
 export const VISUAL_CONFIG = {
   exposure: 1.02,
   bloom: { strength: 0.38, radius: 0.35, threshold: 0.82 },
+  seaAlpha: 0.5, // 脚下星海整体亮度：1 为原版亮度，调低让树成为主角
 };
 
 // Seconds: fall → ground pause → pull back → spiral rise → crown handoff.
@@ -54,15 +59,16 @@ export const INTRO_CONFIG = {
   rise: 8.8,
   settle: 1.8,
   startHeight: 44,
-  startX: 13,
-  curve: 3,
+  // 下落主轨迹：从右上方斜向落到树底。startX 越大越斜；curve 为负时越落越陡（像被重力拉弯）。
+  startX: 30,
+  curve: -4,
   departure: 0.75, // Seconds of smooth departure, then constant arc-length speed.
   entry: {
-    // Build the luminous head/tail offscreen, then enter through the RIGHT edge.
-    // A lower, wider start avoids clipping the top and looking like an aurora reveal.
-    start: 1.25, join: 3.75, startPosition: [36, 49, 1],
-    startVelocity: [-14, -3, -0.6], revealDuration: 0.18,
-    jitterAmplitude: 0.11, jitterHz: 2.3,
+    // 流星入场：start 秒起在画外起飞，以 startVelocity（世界单位/秒）高速斜向飞入，
+    // 平滑减速，在 join 秒并入下落主轨迹。起点由速度自动反推，整段是一条不打弯的弧线。
+    // 16:9 下约 2.2 秒从右上角入画；竖屏约 2.9 秒从右侧上部入画。
+    start: 1.2, join: 3.6, startVelocity: [-34, -19, -1.2], revealDuration: 0.18,
+    jitterAmplitude: 0, jitterHz: 2.3, // 抖动默认关闭：连续光带拖尾下抖动会让尾巴发皱
   },
   cameraBrakeStart: 0.85, // Late camera braking keeps the accelerating star framed.
   cameraHorizontalFollow: 0.9, // Keeps the opening star inside portrait view too.
@@ -78,7 +84,9 @@ export const INTRO_CONFIG = {
     maxPositionSpeed: 16, maxTargetSpeed: 20,
     leadTime: 0.25, maxLeadDistance: 2,
     // Fractions of the viewport, measured from the left/top. Not a hard lock.
-    screenAnchor: [0.66, 0.30], entryAnchor: [0.86, 0.29],
+    // screenAnchor：跟随时主星在画面中的位置；entryAnchor：入场定格画面里流星对角线的落点。
+    // 竖屏画面窄，entryAnchorPortrait 把落点抬高，让流星从更靠上的位置入画。
+    screenAnchor: [0.6, 0.4], entryAnchor: [0.64, 0.45], entryAnchorPortrait: [0.6, 0.27],
     dollyAmount: 0.8, landingBlendDuration: 0.95,
     // Both landscape and portrait see the meteor cross the edge before pursuit.
     trackingStart: 3.1, trackingDuration: 1.1,
@@ -101,7 +109,21 @@ export const AURORA = {
   lowArcDepth: 0, lowArcAngle: 0.3, lowArcWidth: 0.65,
 };
 
-export const TREE_STYLE = { veilWhite: '#bbdfff', veilBlue: '#388fe6', spiralFraction: 0.28, turns: 4.25, auxiliaryTurns: 3, strands: 3, tierDepth: 0.075 };
+// 树身 = 枝叶（TREE_FOLIAGE）+ 挂在枝梢的霜晶碎钻 + 一条沿领航星轨迹的螺旋光带。
+// spiralFraction：36000 颗碎钻里有多少排在螺旋光带上；spiralRadius：光带与领航星轨迹相对树身轮廓的半径倍数；
+// sandAlpha / veilAlpha：碎钻与外圈轻纱的整体亮度。
+export const TREE_STYLE = { veilWhite: '#bbdfff', veilBlue: '#388fe6', spiralFraction: 0.045, spiralRadius: 1.12, turns: 4.25, auxiliaryTurns: 3, strands: 1, tierDepth: 0.075,
+  sandAlpha: 0.14, veilAlpha: 0.16, ribbonOpacity: 0.9, auxiliaryRibbonOpacity: 0 };
+
+// 枝叶：分层下垂的枝条上散布细针叶。数量在加载时分配，改后刷新生效。
+export const TREE_FOLIAGE = {
+  seed: 20261225,
+  tiers: 30, skirt: 0.1, tierJitter: 0.5, droop: [0.24, 0.44], trunkGap: 0.3, spread: 0.4, contrast: 0.9,
+  needles: 220000, needleLength: [0.05, 0.12], needleAlpha: 0.062,
+  dots: 46000, dotAlpha: 0.22, haze: 24000,
+  // 小灯：沿螺旋排布的几股灯串；bulbCoolShare 为冷色灯占比，bulbGain 为亮度。
+  bulbStrands: 3, bulbsPerStrand: 230, bulbCoolShare: 0.22, bulbGain: 1.6,
+};
 
 // Visual controls. Rates are per second; lengths are world units.
 export const INTRO_VISUAL = {
@@ -110,6 +132,8 @@ export const INTRO_VISUAL = {
   snow: {
     // Constant world motion throughout the intro and ready view; camera creates relative motion.
     speed: 1, wind: -0.08, sway: 0.25, flakeSize: 1.4, roundness: 28,
+    // 雪域水平中心与加宽倍数：覆盖流星从右上方飞入时镜头看到的范围。
+    centerX: 9, widthScale: 1.4,
     depth: {
       nearFraction: 0.07, farFraction: 0.62,
       farZ: [-32, -8], middleZ: [-8, 14], nearZ: [14, 28],
@@ -123,17 +147,18 @@ export const INTRO_VISUAL = {
   impact: { count: 12000, radius: 9, contactHeight: 0.22, kick: 14.5, horizontalSpeed: 21, gravity: 10.5, drag: 0.9, contraction: 0.3, highFraction: 0.26, highVortexDelay: 0.65, arms: 4, turns: 1.8, rotation: 0.52 },
 };
 
-// Falling star only: independent layers; seconds, world units, radians/second.
-export const STAR_STYLE = { core: '#ffd46b', halo: '#e9a93b', particle: '#ffc24a', glint: '#ffe9a8' };
+// 主星（流星）配色：hot 白热核心，core/halo 金色柔光，ember 尾端余烬，particle/glint 火花与树顶星。
+export const STAR_STYLE = { hot: '#fff7e6', core: '#ffd46b', halo: '#e9a93b', ember: '#ff8f3a', particle: '#ffc24a', glint: '#ffe9a8' };
 
+// 主星外观。尺寸为世界单位，时间为秒。入场、下落、螺旋上升共用同一颗星。
 export const FALLING_STAR = {
-  innerCount: 180, outerCount: 260, trailCapacity: 5400,
-  coreSize: 1.5, coreOpacity: 0.78, pulseHz: 1.15, pulseAmount: 0.065,
-  rotationSpeed: 0.3, wobble: 0.16, orbitSpeed: 1.15, drift: 0.17,
-  innerRadius: 0.42, outerRadius: 1.35, particleSize: 1.0,
-  haloStrength: 0.16, twinkleHz: 2.2,
-  emissionRate: 1500, trailLife: 1.8, scatterRange: 2.4, scatterFraction: 0.28,
-  velocityStretch: 0.16, ribbonSpread: 0.32, driftStrength: 0.9,
+  headSize: 1,                                   // 头部整体缩放
+  coreSize: 0.62, glowSize: 1.9, glowOpacity: 0.85, haloSize: 4.6, haloOpacity: 0.3,
+  flareSize: 3.6, flareOpacity: 0.6,             // 细十字星芒：长度固定，不伸缩
+  breathe: 0.05,                                 // 亮度呼吸幅度（只改亮度，不改大小）
+  tailDuration: 0.8, tailSegments: 56, tailWidth: 0.42, tailOpacity: 1, // 光带拖尾：回溯秒数/分段/半宽/亮度
+  sparkCapacity: 1800, sparkRate: 380, sparkLife: 1.15, sparkSize: 1.5, twinkleHz: 2.2,
+  sparkSpread: 0.3, sparkWideShare: 0.22, sparkDrag: 0.12, sparkGravity: 0.5,
 };
 
 export const PHOTO_COUNT = 19;
@@ -153,7 +178,7 @@ export function getPhotoList() {
 }
 
 // 生成 32000 颗极细碎钻的 4 种目标形态 + 开场螺旋生长时间权重 births
-export function buildTreeSandPositions(count) {
+export function buildTreeSandPositions(count, sampleFoliage) {
   const tree = new Float32Array(count * 3);
   const ring = new Float32Array(count * 3);
   const galaxy = new Float32Array(count * 3);
@@ -166,33 +191,29 @@ export function buildTreeSandPositions(count) {
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
-    let h, rTree, angleTree;
-
+    let xTree, yTree, zTree, h;
     if (i < spiralCount) {
-      // 16%：紧贴树身盘旋 5.5 圈的细密星沙光带
+      // 螺旋光带：沿领航星上升轨迹的一条碎钻带，略带抖动，像被星星撒下的光尘
       const strand = i % TREE_STYLE.strands;
       const s = Math.floor(i / TREE_STYLE.strands) / Math.ceil(spiralCount / TREE_STYLE.strands);
       h = s * 0.985;
       const coneR = (1 - h) * TREE_BASE_R + 0.08;
-      angleTree = h * Math.PI * 2 * TREE_STYLE.turns + strand*Math.PI*2/TREE_STYLE.strands + (Math.random() - 0.5) * 0.13;
-      rTree = coneR * (1.02 + (Math.random() - 0.5) * 0.07);
-      isAccent[i] = Math.random() < 0.16 ? 1.0 : 0.48;
+      const angleTree = h * Math.PI * 2 * TREE_STYLE.turns + strand*Math.PI*2/TREE_STYLE.strands + (Math.random() - 0.5) * 0.1;
+      const rTree = coneR * (TREE_STYLE.spiralRadius + (Math.random() - 0.5) * 0.06);
+      xTree = Math.cos(angleTree) * rTree; zTree = Math.sin(angleTree) * rTree;
+      yTree = TREE_BASE_Y + h * TREE_HEIGHT + (Math.random() - 0.5) * 0.16;
+      isAccent[i] = Math.random() < 0.12 ? 1.0 : 0.48;
     } else {
-      // 84%：按圆锥表面积均匀采样的极细碎钻（外亮壳 + 内深核，层次立体不糊白）
-      h = 1.0 - Math.pow(Math.random(), 0.56);
-      const coneR = (1 - h) * TREE_BASE_R + 0.05;
-      const isShell = Math.random() < 0.78;
-      const tierWave = 1.0 + TREE_STYLE.tierDepth * Math.sin(h * Math.PI * 23.0);
-      const shell = isShell ? (0.85 + Math.random() * 0.17) : (Math.sqrt(Math.random()) * 0.82);
-      rTree = coneR * shell * tierWave;
-      angleTree = Math.random() * Math.PI * 2;
-      isAccent[i] = (isShell && Math.random() < 0.065) ? 1.0 : (isShell ? 0.25 : 0.05);
+      // 其余碎钻落在枝叶上，偏向枝梢，像挂在针叶上的霜晶
+      const p = sampleFoliage(Math.pow(Math.random(), 0.45));
+      xTree = p[0]; yTree = p[1]; zTree = p[2];
+      h = Math.min(0.99, Math.max(0, (yTree - TREE_BASE_Y) / TREE_HEIGHT));
+      isAccent[i] = Math.random() < 0.025 ? 1.0 : (p[3] > 0.55 ? 0.25 : 0.05);
     }
 
-    const yTree = TREE_BASE_Y + h * TREE_HEIGHT;
-    tree[i3] = Math.cos(angleTree) * rTree;
+    tree[i3] = xTree;
     tree[i3 + 1] = yTree;
-    tree[i3 + 2] = Math.sin(angleTree) * rTree;
+    tree[i3 + 2] = zTree;
     heights[i] = h;
     births[i] = Math.max(0.0, Math.min(0.99, h + (Math.random() - 0.5) * 0.042));
 

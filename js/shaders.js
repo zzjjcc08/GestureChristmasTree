@@ -19,6 +19,7 @@ export const TREE_SAND_VERT = `
   uniform float uTurn;
   uniform vec3 uGround;
   uniform float uBeat;
+  uniform float uSand;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vAccent;
@@ -47,7 +48,9 @@ export const TREE_SAND_VERT = `
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.3 + aAccent * 1.9) + aPhase);
     float glint = pow(max(0.0, sin(uTime * (1.8 + aAccent * 2.7) + aPhase * 1.7)), 12.0);
     vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75 + uBeat * 0.3, 0.0, 1.25);
-    vAlpha = uPresence * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
+    // uSand：成树时让普通碎钻退到枝叶之后，只留亮钻和闪光抢眼
+    float sand = mix(uSand, 1.0, clamp(aAccent * 0.6 + vFlash * 0.7, 0.0, 1.0));
+    vAlpha = uPresence * sand * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float maxPx = aAccent > 0.7 ? 15.0 : 5.8;
@@ -99,6 +102,7 @@ export const SEA_VERT = `
   varying float vAlpha;
   varying float vAudioGlow;
 
+  uniform float uSeaAlpha;
   void main() {
     vColor = color;
     vec3 pos = position;
@@ -126,7 +130,7 @@ export const SEA_VERT = `
     float audioLift = outerSea * clamp((max(0.0, bassWave) * 0.65 + max(0.0, midWave) * 0.5 + uTreble * 0.35), 0.0, 0.85);
     vAudioGlow = audioLift;
 
-    vAlpha = revealed * radialFade * centerHollow * clamp((0.42 + 0.58 * aCrest) * twinkle + pulse * 0.48 + wakeGlow * 0.55 + audioLift * 0.35, 0.0, 1.0);
+    vAlpha = uSeaAlpha * revealed * radialFade * centerHollow * clamp((0.42 + 0.58 * aCrest) * twinkle + pulse * 0.48 + wakeGlow * 0.55 + audioLift * 0.35, 0.0, 1.0);
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float sz = (1.95 + aCrest * 2.3 + pulse * 1.2 + wakeGlow * 1.4 + audioLift * 1.4) * uPixelRatio;
     gl_PointSize = revealed > 0.01 ? clamp(sz * (25.0 / max(1.0, -mvPos.z)), 1.35, 5.8) : 0.0;

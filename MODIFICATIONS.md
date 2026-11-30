@@ -1,3 +1,46 @@
+# 当前版本：枝叶圣诞树、右上角流星入场、彗星式主星（2026-11-29，Claude 接手）
+
+本节取代下方所有关于“螺旋线树身”“右侧边缘入场”“针芒主星”的说明。分支 `claude/meteor-and-fir-tree`，已本地提交，未推送。
+
+## 改了什么
+
+- **树身**：不再由几条螺旋线和圆锥面白点构成。新增分层下垂的枝条骨架，22 万根细针叶线段 + 4.6 万针尖微粒 + 内部薄雾构成有体积的冷杉；原 36000 颗碎钻改为落在枝梢的霜晶（亮度压低），只保留 4.5% 排成一条螺旋光带，与领航星画出的一根细光丝重合；沿同一螺旋加了 3 股暖金/暖白/少量冷色小灯。星环、银河、星云形态不变，切换时枝叶散开淡出。
+- **流星入场**：下落主轨迹改为从右上方斜向落到树底（`startX 13→30`、`curve 3→-4`）；入场段起点由入场速度反推，整段是一条不打弯的弧线。16:9 约 2.2 秒从右上角入画，390×844 竖屏约 2.9 秒从右侧上部入画，随后镜头跟随。接触积雪时刻 8.774→8.777 秒，其后时间轴不变。
+- **主星外观**：去掉会伸缩旋转的 16 道针芒贴图和绕核粒子团。现在是白热核心 + 金色柔光 + 一横一竖两道固定长度的细星芒 + 沿真实轨迹回溯生成的连续光带拖尾 + 少量脱落火花。入场、下落、螺旋上升是同一颗星同一套外观；树顶星换成同款柔光和星芒，不再左右摆动。
+- **连带调整**（为上面三项服务，可单独还原）：脚下星海整体亮度降到 50%（`VISUAL_CONFIG.seaAlpha`，改回 1 即原样）；雪域向右加宽 1.4 倍、雪花数同比增加到 6720，密度和每片雪花的固定下落速度不变（`INTRO_VISUAL.snow.centerX / widthScale`）；外圈轻纱亮度降低（`TREE_STYLE.veilAlpha`）；入场抖动默认关闭。
+
+未改：极光、地面积雪与飞溅、手势、照片、许愿、音乐、依赖版本。
+
+## 文件
+
+新增 `js/tree-form.js`（枝条骨架与采样）、`js/foliage.js`（针叶/微粒/小灯及着色器）。重写 `js/falling-star.js`。修改 `js/config.js`、`js/intro.js`、`js/intro-camera.js`、`js/scene.js`、`js/shaders.js`、`js/veil.js`、`js/effects.js`、本记录、`HANDOFF.md`、`README.md`、`THIRD_PARTY_NOTICES.md`。没有新增运行依赖。
+
+## 调参（均在 js/config.js）
+
+| 位置 | 作用 |
+| --- | --- |
+| `TREE_FOLIAGE.tiers / droop / spread / contrast` | 枝条层数、下垂程度、枝叶蓬松度、明暗对比 |
+| `TREE_FOLIAGE.needles / needleAlpha / dots / dotAlpha / haze` | 针叶与微粒的数量和亮度（数量改后需刷新；低配设备可先减 needles） |
+| `TREE_FOLIAGE.bulbStrands / bulbsPerStrand / bulbCoolShare / bulbGain` | 小灯股数、每股数量、冷色占比、亮度；不想要暖色灯把 bulbGain 设为 0 |
+| `TREE_STYLE.spiralFraction / spiralRadius / ribbonOpacity` | 螺旋光带的碎钻占比、半径倍数、细光丝亮度；`auxiliaryRibbonOpacity` 大于 0 可恢复第二条光丝 |
+| `TREE_STYLE.sandAlpha / veilAlpha` | 枝梢霜晶、外圈轻纱亮度 |
+| `THEMES.*.needleDeep / needle / needleTip / bulb / bulbCool` | 各主题的针叶三段色与灯色 |
+| `INTRO_CONFIG.startX / curve` | 下落轨迹的倾斜程度与弯曲 |
+| `INTRO_CONFIG.entry.start / join / startVelocity` | 起飞时刻、并轨时刻、入场速度（越大越快越远） |
+| `INTRO_CONFIG.cameraFollow.entryAnchor / entryAnchorPortrait / screenAnchor` | 入场定格画面里流星划到的位置（横屏/竖屏）、跟随时主星在画面中的位置 |
+| `FALLING_STAR.*` | 头部各层大小与亮度、星芒、拖尾时长/宽度、火花数量与寿命 |
+| `STAR_STYLE.hot / core / halo / ember` | 主星白热核心、金色柔光、尾端余烬颜色 |
+
+## 来源
+
+树的造法（分层下垂枝条、沿枝散布短针叶线段、内部薄雾、沿螺旋排灯）和可复现随机数改编自用户提供的参考页面 `christmas-tree.html`，该文件未标明作者与许可，见 `THIRD_PARTY_NOTICES.md`。流星光带、星芒贴图、入场曲线为本项目实现。
+
+## 验证与限制
+
+用无头 Chromium（SwiftShader 软件渲染）按固定时间步截图检查：1280×720 与 390×844 下的入场、下落、落地、上升、成树；星云/星环形态切换与切回；冷白月光、浅蓝冰晶主题；烟花与银河雨触发；按 R 重播。浏览器控制台无脚本或着色器错误。数值检查了入画时刻与屏幕轨迹，以及拖尾采样函数与时间轴主星位置完全一致。
+
+没有验证的：真实显卡上的亮度与泛光观感（软件渲染可能有出入）、实时帧率（新增约 44 万个线段顶点和 2000 多颗雪花，手机上可能吃力）、摄像头手势、照片挂件与新树形的遮挡关系、另外两个主题和银河形态。镜头跟随参数只做了数值与截图检查，没有看连续视频。
+
 # 当前版本：极光铺场、画外流星飞入与加长拖尾（2026-11-29）
 
 本节取代下方上一版“仅镜头、边缘显现”的说明。现在真正改变短段入场轨迹，后续下落主段、碰撞时刻和地面链路保持原样。
