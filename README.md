@@ -1,18 +1,33 @@
 # 极光星降圣诞树 · GestureChristmasTree
 
-2026-12-01 保存更新：包含全周冬季背景、自然雪面与碰撞飞溅、螺旋火花拖尾和登顶烟花，以及树形/星环/银河/星云的双向变形。主星与36颗彩色球保留；星云三条宽旋臂朝向中心金星，并在金星周围保留空隙。最新参数及改动见 [MODIFICATIONS.md](./MODIFICATIONS.md) 顶部。
+## [🎄 点击打开在线圣诞树（手机 / 电脑）](https://zzjjcc08.github.io/GestureChristmasTree/)
 
-> **在线体验：** https://zzjjcc08.github.io/GestureChristmasTree/ 。这是当前定制版本的 GitHub Pages 地址；原作者的其他演示链接不代表此仓库当前版本。
+无需下载，手机和电脑均可通过上面的链接访问。
+
+2026-12-01 保存更新：包含全周冬季背景、自然雪面与碰撞飞溅、螺旋火花拖尾和登顶烟花，以及树形/星环/银河/星云的双向变形。主星与36颗彩色球保留；星云三条宽旋臂朝向中心金星，并在金星周围保留空隙。最新参数及改动见 [MODIFICATIONS.md](./MODIFICATIONS.md) 顶部。
 
 当前版本包含：固定在高空背景中的绿色极光及少量蓝紫色光带、从右上角画外带着连续光带拖尾划入的金色流星、带阻尼和预测提前量的镜头跟随、落地积雪飞溅与地面漩涡的连续衔接、星星螺旋上升点亮一棵由细针叶构成、挂着霜晶和暖色小灯的蓝白冷杉，以及全程保持各自固定世界下落速度的立体飘雪。开场约 24.3 秒，可按 `R` 重播。后续开发先阅读 [HANDOFF.md](./HANDOFF.md)。
 
-**本地预览**：下载并解压此仓库，在项目根目录执行：
+<details>
+<summary>本地运行说明（下载到电脑后使用）</summary>
+
+在线体验请点击页面顶部的「打开在线圣诞树」。下面的地址仅在本机启动服务后有效。
+
+下载并解压此仓库，在项目根目录执行：
 
 ```sh
-python -m http.server 8932 --bind 127.0.0.1
+python -m http.server 6934 --bind 127.0.0.1
 ```
 
-然后打开 http://127.0.0.1:8932/ ，按 `Ctrl+F5` 强制刷新，按 `R` 重播。也可以使用下方的 Windows/macOS 启动脚本（脚本端口可能与上述命令不同）。参数和修改记录见 [MODIFICATIONS.md](./MODIFICATIONS.md)，参考来源与许可见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+保持命令窗口运行，在同一台电脑的浏览器地址栏输入：
+
+```text
+http://127.0.0.1:6934/
+```
+
+也可以双击仓库内的 Windows/macOS 启动脚本，并使用脚本显示的地址。参数和修改记录见 [MODIFICATIONS.md](./MODIFICATIONS.md)，参考来源与许可见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+
+</details>
 
 一棵基于 Three.js + 自定义 GLSL 着色器 + 离线 MediaPipe 手势识别打造的 **3D 星海碎钻圣诞树**，完全离线可用，无需联网、无需构建、拿到双击就能玩。
 
@@ -34,6 +49,7 @@ python -m http.server 8932 --bind 127.0.0.1
 
 ## 3 秒快速上手
 
+- **手机 / 电脑在线体验**：[点击打开圣诞树](https://zzjjcc08.github.io/GestureChristmasTree/)，无需下载。
 - **macOS**：直接双击 **`打开星钻圣诞树.command`**
 - **Windows**：直接双击 **`打开星钻圣诞树.bat`**
 - **静态部署（GitHub Pages / Netlify / Vercel）**：直接上传整个目录即可在线访问，访客通过网页内的「＋ 添加回忆照片」即可使用自己的本地相册（全部保存在访客本机浏览器）。
@@ -41,4 +57,3 @@ python -m http.server 8932 --bind 127.0.0.1
 ## 开源许可
 
 本项目采用 [MIT License](./LICENSE) 开源；依赖的离线 Three.js 与 MediaPipe 任务库遵循各自开源许可。
-
