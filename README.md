@@ -14,8 +14,6 @@ python -m http.server 8932 --bind 127.0.0.1
 
 然后打开 http://127.0.0.1:8932/ ，按 `Ctrl+F5` 强制刷新，按 `R` 重播。也可以使用下方的 Windows/macOS 启动脚本（脚本端口可能与上述命令不同）。参数和修改记录见 [MODIFICATIONS.md](./MODIFICATIONS.md)，参考来源与许可见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 
-本项目基于 [Caleb-Freya/diamond-starlight-tree](https://github.com/Caleb-Freya/diamond-starlight-tree) 修改，保留原有 MIT 许可与作者署名。
-
 一棵基于 Three.js + 自定义 GLSL 着色器 + 离线 MediaPipe 手势识别打造的 **3D 星海碎钻圣诞树**，完全离线可用，无需联网、无需构建、拿到双击就能玩。
 
 ## 核心特性
