@@ -4,6 +4,30 @@ export const TREE_BASE_Y = -5.4;
 export const TREE_HEIGHT = 16.0;
 export const TREE_BASE_R = 5.35;
 
+export const WINTER_LANDSCAPE = {
+  groundRadius: 165, groundSegments: 144, groundDrop: 0.68,
+  clearingRadius: 14, hillHeight: 3.1,
+  snowShadow: '#172f4a', snowLight: '#7592ad', clearingLight: '#273e57',
+  forestInnerRadius: 58, forestOuterRadius: 97, forestCount: 430,
+  pineHeight: [3.0, 10.6], pineDark: '#03060b', pineEdge: '#0a121b',
+  distantForest: { inner: 94, outer: 119, count: 380, height: [2.7, 7.6], dark: '#0a1019', light: '#192330' },
+  horizonHaze: '#213750', horizonHazeStrength: 0.55,
+};
+
+// 地面粒子雪：世界单位/秒。数量修改后刷新；运动由 GPU 计算。
+export const GROUND_SNOW = {
+  seed: 20261130, desktopCount: 72000, mobileCount: 28000, mobileWidth: 768,
+  nearRadius: 42, radius: 145, distantDensity: 0.025,
+  thickness: 0.9, relief: 0.24, grainDepth: 0.28,
+  white: '#f0faff', blue: '#afd9f4', opacity: 0.74,
+  size: [0.08, 0.21], maxPixels: 14, brightness: 0.8,
+  twinkleHz: 0.65, twinkleStrength: 0.22, breatheAmplitude: 0.012,
+  impactRadius: 10.5, radialSpeed: 23, kick: 17, gravity: 11.5,
+  airDrag: 0.65, groundFriction: 2.1, craterDepth: 0.55,
+  vortexBlend: 1.6, distantFadeStart: 75, distantFadeEnd: 145,
+  baseMetalness: 0, baseRoughness: 0.98, baseLight: 1.1,
+};
+
 // 蓝白树身；主星独立金色，避免把雪花、照片和许愿效果染成金色。
 export const THEMES = {
   silver: {
@@ -87,7 +111,7 @@ export const INTRO_CONFIG = {
     // screenAnchor：跟随时主星在画面中的位置；entryAnchor：入场定格画面里流星对角线的落点。
     // 竖屏画面窄，entryAnchorPortrait 把落点抬高，让流星从更靠上的位置入画。
     screenAnchor: [0.6, 0.4], entryAnchor: [0.64, 0.45], entryAnchorPortrait: [0.6, 0.27],
-    dollyAmount: 0.8, landingBlendDuration: 0.95,
+    dollyAmount: 0.8, landingBlendDuration: 1.6,
     // Both landscape and portrait see the meteor cross the edge before pursuit.
     trackingStart: 3.1, trackingDuration: 1.1,
     deadZone: [0.035, 0.045], softZone: [0.14, 0.16],
@@ -100,11 +124,11 @@ export const INTRO_CONFIG = {
 // World-space sky. Heights/widths are world units; angles and speeds are radians.
 export const AURORA = {
   radius: 110, layers: 3, baseHeight: 35, layerRise: 1.4, height: 72,
-  floorHeight: 32.5, floorFeather: 0.8, // Fixed world-space lower boundary.
+  floorHeight: 32.5, floorFeather: 9.5, // Fixed world-space lower boundary.
   mint: '#58d7b1', blue: '#548ac9', violet: '#8f86c5',
   intensity: 0.65, violetMix: 0.12, beamContrast: 0.78,
   speed: 0.6, flowSpeed: 0.012, sway: 2,
-  folds: 75, fine: 220, decay: 3.5, rim: 0.42,
+  folds: 75, fine: 220, decay: 3.5, rim: 0.14,
   atmosphere: 0.008,
   lowArcDepth: 0, lowArcAngle: 0.3, lowArcWidth: 0.65,
 };

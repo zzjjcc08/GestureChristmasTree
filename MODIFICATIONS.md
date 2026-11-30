@@ -532,3 +532,43 @@ python -m http.server 8002 --bind 127.0.0.1
 本次不包含阶段三的照片替换/许愿持久化，也不包含阶段四的移动端性能档位及 Bloom 降级开关。现有照片与原许愿功能保留，等待下一阶段确认。
 
 改动未提交、未推送。自定义分支：`codex/white-blue-star-intro`；origin 指向本地原始仓库。
+# 雪地与环形松林预览（2026-11-30）
+
+新增 `js/winter-landscape.js` 生成冷蓝雪坡与一整圈远景松树剪影；`js/scene.js` 将地形和松林挂到世界场景，绕树转动时能看到不同方向。没有月亮。中央地面压低，给现有落地积雪、飞溅和粒子漩涡留出空间。
+
+在 `js/config.js` 的 `WINTER_LANDSCAPE` 调整：`forestInnerRadius` / `forestOuterRadius` 控制松林离中心的距离，`forestCount` / `pineHeight` 控制密度和轮廓，`hillHeight` / `snowShadow` / `snowLight` 调整雪坡起伏与明暗。
+
+只借鉴 [Three.js 实例化渲染](https://threejs.org/docs/pages/InstancedMesh.html)（MIT）的批量绘制方式。雪地和松形由项目程序生成，未引入地形库、外部素材或新依赖。
+
+极光交界用更宽的空间渐变（`AURORA.floorFeather`），并压低亮边（`AURORA.rim`）；极光仍固定在高空。林线后增加独立的冷蓝空气层（`WINTER_LANDSCAPE.horizonHaze / horizonHazeStrength`），并微抬雪坡亮度。落地前镜头沿用 Three.js 四元数插值（MIT），只把 `INTRO_CONFIG.cameraFollow.landingBlendDuration` 从 0.95 秒拉长到 1.6 秒；触地时刻不变。
+
+触地跟随复修：`js/intro-camera.js` 将地面镜头交接移到触地之后并让跟随弹簧持续更新。`js/scene.js` 使用跟随位置与目标计算旋转，最终画面只混合一次两组镜头的位置和旋转。交接时长仍在 `INTRO_CONFIG.cameraFollow.landingBlendDuration`。
+
+
+雪地改用冷蓝阴影和银蓝坡面，树脚留较暗的底色。雪坡颜色由 `WINTER_LANDSCAPE.snowShadow / snowLight / clearingLight` 控制。保留 `distantForest` 生成后排黑松，撤掉山脊和额外的远层极光。
+
+
+2026-11-30：按用户要求撤回本次树脚星尘漩涡试验，恢复原来的粒子螺旋星海。保留之前的雪地、黑松、极光及镜头调整。
+
+
+## 2026-11-30 · 满地粒子雪与局部冲击
+
+新增 `js/ground-snow.js`：整片粒子雪合并为一个 BufferGeometry/Points，桌面 72000 颗、窄屏或触摸设备 28000 颗。地形高度共享 `winter-landscape.js` 的 heightAt，叠加厚度、细小起伏和深浅雪粒；按同一片连续密度场采样；落点附近与周围密度接近，仅远处平滑变稀，不再单独加密中心。雪粒位置和随机种子初始化一次，每帧仅更新 uniform，不逐帧回传整片顶点。
+
+碰撞使用 intro.js 的 impactAge，同帧给落点半径内的实际雪粒施加不同的径向与向上初速度。Shader 解析计算线性空气阻力、重力和落地摩擦，再按高度错开接入原有螺旋/成树时间轴。外围积雪持续存在；参与成树的粒子淡出后，落点雪床逐渐补回。重播沿用原时钟复位，不分配新粒子池。
+
+底层 Mesh 改为 MeshStandardMaterial，metalness=0、roughness=0.98，通过独立 layer 1 的 HemisphereLight 补光，不影响其他对象。保留原树脚银河星海、主星飞行特效、相机、极光、远景松林、手势、照片和许愿。
+
+参数集中于 `js/config.js` 的 GROUND_SNOW：desktopCount/mobileCount、nearRadius/distantDensity、thickness/relief/grainDepth、white/blue/opacity/brightness、size/maxPixels、twinkleHz/twinkleStrength/breatheAmplitude、impactRadius/radialSpeed/kick/gravity/airDrag/groundFriction/craterDepth/vortexBlend。共同时间轴仍在 INTRO_CONFIG.transition；漩涡 arms/turns/rotation 仍读取 INTRO_VISUAL.impact。旧 groundSnow 与 impact.count 为兼容保留，不再控制本次地面渲染。
+
+js/intro-snow.js 保留原采样函数及入口名称，场景入口改为委托 GPU 雪地。js/intro.js 仅将碰撞高度改为 thickness-groundDrop（默认仍为 0.22），未修改下落路径或相机算法。
+
+参考 Three.js r160 官方 webgl_points_sprites、webgl_custom_attributes_points（MIT）的批处理与逐粒子属性组织方法；新的雪堆分布、冲击和衔接 Shader 在本项目独立编写，无新增依赖。浏览器验证使用软件渲染，不作为真实设备 60fps 证明。
+
+预览：http://127.0.0.1:6933/?v=particle-snow-1 ，按 R 重播。
+
+用户复查修正：撤掉中心额外加密层。impactRadius 只筛选受冲击粒子，不参与雪地生成密度；nearRadius 控制大范围均匀雪域的尺度、distantDensity 控制远景保底密度。避免落点区域出现明显的密集圆盘。
+
+## 2026-11-30 · 回退到地面雪粒放大版本
+
+按用户要求，恢复 before-tree-finale-20261130 的配置、开场、螺旋线、枝叶与效果代码，并恢复立体星修改前的 veil.js。仅保留地面雪粒放大：GROUND_SNOW.size=[0.08,0.21]、maxPixels=14；原连续雪域密度、冲击飞溅、极光、镜头、松林等此前实现保留。撤回之后的树体放大、变速上升、光带改造、彩色挂饰、树身配色与登顶新星爆、立体树顶星。后加的 tree-ornaments.js、crown-burst.js 已移出活动项目；回退前完整项目文件备份（不含 .git/node_modules）位于项目外的 winter-concepts/saved-before-rollback-20261130-213338。回退未改 Git 历史；随后按用户要求提交此版本至其 GitHub 仓库。

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AURORA } from './config.js';
+import { AURORA, WINTER_LANDSCAPE } from './config.js';
 
 // Curtain/rib shading adapted from Aurora Noël and fold concentration from
 // Borealis (both MIT). See THIRD_PARTY_NOTICES.md. The enclosing world-space
@@ -26,6 +26,8 @@ export function createAurora(scene) {
     uViolet:{value:new THREE.Color(AURORA.violet)},
     uTop:{value:new THREE.Color()}, uMid:{value:new THREE.Color()},
     uBottom:{value:new THREE.Color()},
+    uHorizonHaze:{value:new THREE.Color(WINTER_LANDSCAPE.horizonHaze)},
+    uHorizonHazeStrength:{value:WINTER_LANDSCAPE.horizonHazeStrength},
   };
   const material=new THREE.ShaderMaterial({
     uniforms,side:THREE.BackSide,depthWrite:false,depthTest:false,
@@ -37,6 +39,8 @@ export function createAurora(scene) {
       uniform float uIntensity,uVioletMix,uContrast,uFolds,uFine,uDecay,uRim;
       uniform float uSpeed,uFlow,uAtmosphere;
       uniform vec3 uMint,uBlue,uViolet,uTop,uMid,uBottom;
+      uniform vec3 uHorizonHaze;
+      uniform float uHorizonHazeStrength;
       uniform vec3 uLowArc;
       uniform vec2 uFloor;
       // Periodic angular noise keeps the all-around sky seam continuous.
@@ -52,6 +56,8 @@ export function createAurora(scene) {
         float angle=atan(p.x,-p.z),t=uTime*uSpeed;
         vec3 night=mix(uBottom,uMid,smoothstep(-.65,.12,p.y));
         night=mix(night,uTop,smoothstep(.18,.85,p.y));
+        float haze=smoothstep(-.25,.015,p.y)*(1.-smoothstep(.015,.24,p.y));
+        night=mix(night,uHorizonHaze,haze*uHorizonHazeStrength);
         vec3 curtains=vec3(0.);
         for(int i=0;i<4;i++){
           float id=float(i);if(id>=uLayers)break;
@@ -72,8 +78,8 @@ export function createAurora(scene) {
           float fine=angularNoise(w,uFine,h*7.+t*.09);
           float vein=.5+.5*sin(63.*sin(w)+id*7.);
           float reach=mix(.50,1.55,fbm(w*1.,t*.06+id*9.));
-          float rays=smoothstep(-.025,.025,h)*exp(-max(h,0.)*uDecay/reach);
-          float band=exp(-abs(h)*65.);
+          float rays=smoothstep(-.065,.075,h)*exp(-max(h,0.)*uDecay/reach);
+          float band=exp(-abs(h)*25.);
           float variation=.38+.62*fbm(flow,t*.09+id*9.);
           float body=rays*(.045+1.8*ribs*mix(.35,1.,vein))*(.80+.20*fold);
           vec3 shade=mix(uMint,uBlue,smoothstep(.01,.24,h));

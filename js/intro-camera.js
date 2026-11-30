@@ -81,7 +81,8 @@ export function createIntroCamera(config = INTRO_CONFIG) {
     aspect=viewAspect; fov=viewFov;
     if(previousTime===undefined || frame.time<previousTime) reset(aspect,fov);
     // Small substeps keep spring/lead behaviour comparable at 30/60/120 Hz.
-    const until=Math.min(frame.time,frame.boundaries.contact);
+    const blendEnd = frame.boundaries.contact + settings.landingBlendDuration;
+    const until = Math.min(frame.time, blendEnd);
     while(previousTime<until-1e-9) {
       const dt=Math.min(1/120,until-previousTime);
       const current=sampleIntro(previousTime+dt,config);
@@ -93,11 +94,10 @@ export function createIntroCamera(config = INTRO_CONFIG) {
       [target,targetVelocity]=spring(target,targetVelocity,goal.cameraTarget,settings.targetSmoothTime,settings.maxTargetSpeed,dt);
       previousTime+=dt;
     }
-    // Quintic envelope has zero first/second derivatives at both ends.
-    // At actual contact, position, target and velocity rejoin the original shot.
-    const weight=1-smooth((frame.time-(frame.boundaries.contact-settings.landingBlendDuration))/settings.landingBlendDuration);
-    return {cameraPosition:mix(frame.cameraPosition,position,weight),
-      cameraTarget:mix(frame.cameraTarget,target,weight), followWeight:weight};
+    // Follow through contact, then ease into the ground shot while the spring is still moving.
+    const weight = 1 - smooth((frame.time - frame.boundaries.contact) / settings.landingBlendDuration);
+    return { cameraPosition: mix(frame.cameraPosition, position, weight),
+      followPosition: position, followTarget: target, followWeight: weight };
   }
   return {reset,update};
 }

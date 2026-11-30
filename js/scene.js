@@ -20,6 +20,7 @@ import { createIntroCamera } from './intro-camera.js';
 import { createIntroSnow } from './intro-snow.js';
 import { createFallingStar } from './falling-star.js';
 import { createAurora } from './aurora.js';
+import { createWinterLandscape } from './winter-landscape.js';
 import { createFoliage } from './foliage.js';
 import { pickBranch, foliagePoint } from './tree-form.js';
 
@@ -36,6 +37,7 @@ export function createStarlightScene(container, onPhotoClick) {
   scene.background = new THREE.Color(THEMES.silver.sceneBg);
   scene.fog = new THREE.FogExp2('#040b1e', 0.011);
   const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+  camera.layers.enable(1); // Matte snow substrate and its isolated fill light.
   camera.position.fromArray(INTRO_CONFIG.cameraFinalPosition);
   camera.lookAt(...INTRO_CONFIG.cameraFinalTarget);
 
@@ -62,6 +64,7 @@ export function createStarlightScene(container, onPhotoClick) {
   const diamondSnow = createFallingDiamonds(scene);
   const introSnow = createIntroSnow(scene);
   const aurora = createAurora(scene);
+  createWinterLandscape(scene);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
   // 1. 脚下浩瀚螺旋银河涟漪星海（38000 颗细沙，慢慢旋转绽开）
@@ -397,10 +400,10 @@ export function createStarlightScene(container, onPhotoClick) {
       // Contact response now belongs to the deposited snow, not a separate burst.
     }
     if (introTime < boundaries.crowned) {
+      seaMat.uniforms.uPulseR.value = Math.min(28, Math.max(0, introFrame.impactAge) * 9);
       const moving = phase === 'rise';
       const handoff = Math.min(1,Math.max(0,(introTime-boundaries.landed)/0.35));
       effects.updateLeadStar(grow, phase !== 'fall', handoff, moving, introFrame.starPosition, 1, introTime, dt);
-      seaMat.uniforms.uPulseR.value = Math.min(28, Math.max(0, introFrame.impactAge) * 9);
     } else {
       if (!introLandedBurst && activeShape === 'tree') {
         introLandedBurst = true;
@@ -435,8 +438,8 @@ export function createStarlightScene(container, onPhotoClick) {
     if (introFrame.active) {
       const followFrame = introCamera.update(introFrame, camera.aspect, camera.fov);
       camera.position.fromArray(followFrame.cameraPosition);
-      cameraAim.fromArray(followFrame.cameraTarget);
-      cameraAimMatrix.lookAt(camera.position, cameraAim, camera.up);
+      cameraAim.fromArray(followFrame.followTarget);
+      cameraAimMatrix.lookAt(cameraOriginalPosition.fromArray(followFrame.followPosition), cameraAim, camera.up);
       const desiredQuaternion = cameraOriginalQuaternion.setFromRotationMatrix(cameraAimMatrix);
       if (!cameraFollowInitialized) {
         cameraFollowQuaternion.copy(desiredQuaternion);
@@ -482,7 +485,7 @@ export function createStarlightScene(container, onPhotoClick) {
     });
 
     diamondSnow.update(dt, elapsed);
-    introSnow.update(introFrame);
+    introSnow.update(introFrame, camera, renderer);
     fallingStar.update(introFrame, dt, camera);
     aurora.update(introFrame);
     effects.updateTransients(dt, elapsed);
@@ -494,6 +497,7 @@ export function createStarlightScene(container, onPhotoClick) {
     get isIntroActive() { return introFrame.active; },
     get introState() { return { ...introFrame, cameraPosition: camera.position.toArray(), cameraQuaternion: camera.quaternion.toArray(), treeRotation: root.rotation.toArray() }; },
     get auroraState() { return aurora.state; },
+    get groundSnowState() { return introSnow.state; },
     setTheme, setShape, setPhotosVisible, setPhotoHiddenIndex, getPhotoScreenOffset, replayIntro, rebuildPhotos,
     triggerDiamondRain: () => effects.triggerDiamondRain(8.0),
     spawnFirework: () => effects.spawnFirework(),

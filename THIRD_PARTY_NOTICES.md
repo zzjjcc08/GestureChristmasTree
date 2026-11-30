@@ -93,3 +93,13 @@ SOFTWARE.
 2026-11-29 用户提供了一个单文件粒子圣诞树页面作为树形参考。`js/tree-form.js` 与 `js/foliage.js` 中的造树方法改编自该文件：分层下垂枝条的生成、沿枝条扁平体积散布短针叶线段、内部薄雾、沿螺旋排布小灯，以及 mulberry32 可复现随机数。坐标系、参数、配色、着色器的生长/散开动画以及与本项目碎钻粒子的衔接为本项目实现；没有使用该文件的音乐、字体、文字、烟花或场景代码。
 
 该文件内没有作者署名或许可声明。在公开发布或分发本仓库之前，需要确认该页面的来源与许可；如无法确认，应将这两个文件替换为独立实现。
+
+
+## 地面粒子雪实现参考（2026-11-30）
+
+借鉴 Three.js r160 官方示例的 Points 批处理和自定义粒子属性组织方式：
+- https://github.com/mrdoob/three.js/blob/r160/examples/webgl_points_sprites.html
+- https://github.com/mrdoob/three.js/blob/r160/examples/webgl_custom_attributes_points.html
+- MIT license: https://github.com/mrdoob/three.js/blob/r160/LICENSE
+
+没有引入新库、素材或复制示例的运动逻辑；雪堆采样、解析冲击/摩擦、漩涡和成树过渡 Shader 为本项目编写。Three.js 现有许可继续适用。

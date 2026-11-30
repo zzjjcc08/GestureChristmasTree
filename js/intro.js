@@ -1,6 +1,6 @@
 // One clock directs the same star, camera, sea and gathering particles.
 // This module is independent of WebGL so boundaries can be checked numerically.
-import { INTRO_CONFIG, INTRO_VISUAL, TREE_STYLE, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js';
+import { INTRO_CONFIG, GROUND_SNOW, WINTER_LANDSCAPE, TREE_STYLE, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (v) => { const t = clamp(v); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -60,7 +60,7 @@ export function introBoundaries(config = INTRO_CONFIG) {
   const revealed = config.emerge;
   const landed = revealed + config.fall;
   // Solve the actual trajectory against the top of the deposited snow.
-  const contactProgress = 1-INTRO_VISUAL.impact.contactHeight/(config.startHeight-TREE_BASE_Y);
+  const contactProgress = 1-(GROUND_SNOW.thickness-WINTER_LANDSCAPE.groundDrop)/(config.startHeight-TREE_BASE_Y);
   let low=0, high=1;
   for(let i=0;i<32;i++){const mid=(low+high)/2;if(sampleDescent(mid,config)<contactProgress)low=mid;else high=mid;}
   const contact = revealed + (low+high)/2*config.fall;
