@@ -1,5 +1,12 @@
 ## 2026-12-01 · Cinematic text title
 
+## 2026-12-01 · Supplied Tangerine title and handwriting animation
+
+- Supersedes the Cormorant heading below. Extracts the original embedded Tangerine font from the supplied christmas-tree.html and copies renderLine/Overlay.draw, including the soft left-to-right reveal and ink-following glint.
+- Keeps the heading at the top centre, as requested; does not copy the reference's bottom position or second line. Existing scene clock drives writing and replay; reveal starts 1.532 seconds after crowning and takes 2.268 seconds, matching reference-relative timing.
+- Adjust text/color/glow/delay/duration in js/greeting-title.js TITLE_STYLE. Adjust top position and desktop/mobile sizing in style.css .top-header. Font and SIL OFL 1.1 license: assets/fonts/Tangerine.ttf and Tangerine-OFL.txt. The supplied custom animation code's license remains unidentified (see THIRD_PARTY_NOTICES.md).
+- Checked font loading, progressive ink coverage, reset, bounds and menu separation at 1600x900, 390x844, 320x640, 844x390 in headless Edge; no runtime exceptions. Visually reviewed desktop/mobile renders. No real-phone performance claim.
+
 - Replaced the curved SVG heading with a semantic HTML h1 and local Cormorant Garamond regular/italic fonts (SIL OFL 1.1).
 - Smaller champagne italic Merry accompanies an ivory Christmas; large title glow is removed. Existing intro visibility phases are preserved with a 1.8-second fade and a six-pixel rise. Reduced-motion preference disables title motion.
 - Title controls in style.css: --heading-ivory, --heading-champagne, --heading-size, .title-merry, .title-christmas, and mobile/landscape media queries. Font preloads are in index.html. Removed obsolete SVG-gradient theme hook from js/scene.js.

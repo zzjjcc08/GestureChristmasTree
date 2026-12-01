@@ -28,6 +28,7 @@ import { pickBranch, foliagePoint } from './tree-form.js';
 import { RING_GLSL } from './ring-motion.js';
 import { SHAPE_UNIFORMS, buildGalaxyTargets, buildNebulaTargets } from './shape-motion.js';
 import { createShapeRibbon } from './shape-ribbon.js';
+import { createGreetingTitle } from './greeting-title.js';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -37,6 +38,7 @@ const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46]
 const LEAD_END = introBoundaries().crowned;
 
 export function createStarlightScene(container, onPhotoClick) {
+  const greetingTitle = createGreetingTitle();
   const scene = new THREE.Scene();
   // The sky dome owns both the background gradient and the aurora.
   scene.background = new THREE.Color(THEMES.silver.sceneBg);
@@ -428,6 +430,7 @@ export function createStarlightScene(container, onPhotoClick) {
     const elapsed = clock.elapsedTime;
     introTime += dt;
     introFrame = sampleIntro(introTime);
+    greetingTitle.update(introTime, introFrame.boundaries.crowned);
     shapeElapsed=Math.min(SHAPE_TRANSITION.duration,shapeElapsed+dt);
     const linearProgress=shapeElapsed/SHAPE_TRANSITION.duration;
     const shapeProgress=nebulaBurstTransition ? 1-Math.pow(1-linearProgress,3) : THREE.MathUtils.smootherstep(shapeElapsed,0,SHAPE_TRANSITION.duration);

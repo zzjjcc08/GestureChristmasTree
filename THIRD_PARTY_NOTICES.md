@@ -1,8 +1,10 @@
 # Third-party notices
 
-## Cormorant Garamond title typography · 2026-12-01
+## Tangerine greeting and reference handwriting animation · 2026-12-01
 
-Local Latin regular and italic WOFF2 fonts are served from `assets/fonts/`. Source: [Google Fonts Cormorant Garamond](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond), distributed through Google Fonts. Licensed under the SIL Open Font License 1.1; the full license and copyright are included in `assets/fonts/OFL.txt`. The title uses HTML text and CSS; no image or animation dependency is included.
+`assets/fonts/Tangerine.ttf` is extracted unchanged from the embedded Tangerine font in the user-supplied `christmas-tree.html`. Tangerine is licensed under the SIL Open Font License 1.1; `assets/fonts/Tangerine-OFL.txt` contains its license and copyright, sourced from [Google Fonts Tangerine](https://github.com/google/fonts/tree/main/ofl/tangerine).
+
+`js/greeting-title.js` copies the supplied HTML's `renderLine` and `Overlay.draw` soft-edge reveal, easeInOut timing and per-column ink-centre glint algorithm. The custom overlay code's independent license remains unidentified, as with earlier adaptations of this file. Integration retains this project's top heading position, uses the existing intro/replay clock, and maps the original delay after crowning (1.532 seconds) and writing duration (2.268 seconds). Text is drawn at runtime from the font to a 2D overlay, not provided as an image or a WebGL texture. Reduced-motion mode shows the completed text immediately at the reveal time. Superseded Cormorant font files are removed.
 
 ## Spatial nebula burst and ring globe lighting · 2026-12-01
 
