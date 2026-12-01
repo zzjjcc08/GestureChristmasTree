@@ -1,5 +1,12 @@
 ## 2026-12-01 · Cinematic text title
 
+## 2026-12-01 · Crown-synchronized cinematic title
+
+- Replaces the left-to-right canvas wipe with live Tangerine HTML words. At the crown boundary, both words appear as faint pearl ink, then focus and settle with 90 ms stagger. A subtle champagne reflection crosses the glyphs at 1.45–2.1 seconds. Top-centre placement is retained with mobile menu clearance.
+- References: Anime.js, Motion, Codrops ScrollBlurTypography (MIT), concepts only. No animation library added. The previous supplied canvas title algorithm is removed; the supplied Tangerine font is retained under SIL OFL 1.1.
+- Motion parameters: js/greeting-title.js TITLE_STYLE (duration, wordStagger, ghostDuration, focusDuration, initialOpacity, initialScale, initialBlur, initialLift, sheenStart, sheenDuration). Ink/reflection colors and heading size/position: style.css .christmas-title/.top-header.
+- Checked integrated first visibility at crown time 22.5 seconds, nine appearance stages, late-font handling, replay clearing, font load and bounds/menu clearance at 1600x900, 390x844, 320x640 and 844x390. No runtime exceptions in headless Edge; these checks do not establish real-phone performance.
+
 ## 2026-12-01 · Fix greeting reveal and refine ink color
 
 - Removed the reduced-motion shortcut that displayed the complete title in a single frame; the user explicitly requested the writing animation. Writing now lasts 3.2 seconds and always starts from zero even when the font loads late. Replay resets both the reveal start and its drawing buffers.

@@ -37,7 +37,6 @@ html, body {
 #canvas-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
 #canvas-container:active { cursor: grabbing; }
 
-/* Reference greeting: local Tangerine, soft writing edge and an ink-following glint. */
 .top-header {
   --heading-size: clamp(62px, 6vw, 86px);
   position: fixed;
@@ -51,11 +50,17 @@ html, body {
   transition: opacity .8s ease;
 }
 .christmas-title {
+  --title-ink: #e2e5e9;
+  --title-reflection: #eee2cc;
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .2em;
   width: min(90vw, 560px);
   height: calc(var(--heading-size) * 2.1);
   margin: 0;
-  color: #e2e5e9;
+  color: var(--title-ink);
   font-family: "Tangerine", "KaiTi", cursive;
   font-size: var(--heading-size);
   font-weight: 400;
@@ -64,14 +69,24 @@ html, body {
   text-align: center;
   white-space: nowrap;
 }
-.title-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.title-fallback { visibility: hidden; }
-.title-font-failed .title-fallback { visibility: visible; }
-.title-ready .title-fallback { display: none; }
+.title-word {
+  display: inline-block;
+  line-height: 1.25;
+  opacity: 0;
+  padding: 0 .12em;
+  margin: 0 -.12em;
+  background: linear-gradient(110deg, var(--title-ink) 0%, var(--title-ink) 43%, var(--title-reflection) 49%, #f4f1eb 50%, var(--title-ink) 57%, var(--title-ink) 100%);
+  background-size: 300% 100%;
+  background-position: 150% 50%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transform-origin: 50% 50%;
+}
 @media (max-width: 600px) {
   .top-header {
     --heading-size: clamp(52px, 14vw, 72px);
-    top: calc(env(safe-area-inset-top, 0px) + 28px);
+    top: calc(env(safe-area-inset-top, 0px) + 34px);
   }
 }
 @media (max-height: 500px) and (min-width: 601px) {
