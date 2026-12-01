@@ -3,6 +3,7 @@ import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
 import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, ORBIT_CAMERA } from './config.js';
 import { loadAllPhotos, saveUploadedFiles, clearUploadedPhotos } from './photoStore.js';
+import { createIntroMusic } from './music-sync.js';
 
 const $ = (id) => document.getElementById(id);
 const container = $('canvas-container');
@@ -21,7 +22,25 @@ let photoOpen = false;
 let photoAnimTimer = null;
 let gestureActive = false, autoSpinBeforeGesture = true;
 
-const app = createStarlightScene(container, (idx) => openPolaroid(idx));
+let sceneReady = false;
+const soundtrack = createIntroMusic({ onChange: renderMusicState });
+const app = createStarlightScene(container, (idx) => openPolaroid(idx), { introClock: soundtrack });
+
+function renderMusicState(status = soundtrack.status) {
+  const playing = status === 'playing';
+  const loading = !sceneReady || status === 'loading' || status === 'buffering';
+  const button = $('musicStartBtn');
+  button.hidden = playing || (sceneReady && !app.isIntroActive);
+  button.disabled = loading;
+  button.textContent = loading ? '♫ 音乐加载中…' : status === 'error' ? '♫ 音乐加载失败，点此重试'
+    : status === 'paused' ? '♫ 继续音乐与开场' : '♫ 播放音乐并开始';
+  $('musicBtn').textContent = playing ? 'Ⅱ 暂停音乐' : status === 'buffering' ? '♫ 音乐缓冲中…' : '♫ 播放 Mr. “Broken Heart”';
+  $('musicBtn').classList.toggle('active', playing);
+  $('quickMusicBtn').textContent = playing ? 'Ⅱ' : '♫';
+  $('quickMusicBtn').title = playing ? '暂停音乐' : '播放音乐';
+  $('quickMusicBtn').setAttribute('aria-pressed', String(playing));
+  document.documentElement.dataset.musicState = status;
+}
 
 // 启动时自动加载 photos/ 文件夹 + 浏览器本地导入的回忆照片（空相册也能优雅运行）
 async function syncPhotos(silent = true) {
@@ -104,7 +123,8 @@ function triggerReplay() {
   if (photoOpen) closePolaroid();
   selectShape('tree');
   app.replayIntro();
-  showToast('星星随雪落地，唤醒星海，再螺旋点亮圣诞树 ✦');
+  playSoundtrack(true);
+  showToast('音乐从头播放，主星随节奏重新点亮圣诞树 ✦');
 }
 $('replayBtn').addEventListener('click', triggerReplay);
 $('replayDockBtn').addEventListener('click', triggerReplay);
@@ -320,78 +340,72 @@ $('fireworkBtn').addEventListener('click', () => {
   showToast('两侧白蓝碎钻烟花绽放 ✺');
 });
 
-// 5. 音乐律动（三合一：八音盒 / 联动网易云外放实时收音 / 捕获网页内录音频 / 本地音频）
-let audioCtx = null, analyser = null, audioEl = null, liveStream = null, liveSource = null;
-let audioMode = 'off'; // 'off' | 'box' | 'file' | 'mic' | 'tab'
-let boxTimer = null;
-
-const BOX_NOTES = [
-  [523.25, 261.63], [659.25, 0], [783.99, 329.63], [659.25, 0],
-  [880.0, 349.23], [783.99, 0], [659.25, 329.63], [587.33, 293.66],
-  [523.25, 261.63], [587.33, 0], [659.25, 329.63], [783.99, 0],
-  [1046.5, 392.0], [880.0, 0], [783.99, 329.63], [659.25, 261.63],
-];
-let noteIdx = 0;
-const simEnergy = { bass: 0, mid: 0, treble: 0 };
+let audioCtx = null, analyser = null, liveStream = null, liveSource = null;
+let audioMode = 'off', musicSource = null, musicAnalyser = null, musicBusy = false;
 
 async function ensureAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') await audioCtx.resume();
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    audioCtx.addEventListener('statechange', () => {
+      if (audioCtx.state !== 'running' && audioMode === 'song') {
+        soundtrack.pause();
+        audioMode = 'off';
+      }
+    });
+  }
+  if (audioCtx.state !== 'running') await audioCtx.resume();
+  if (audioCtx.state !== 'running') throw new Error('Audio output is suspended.');
 }
 
 function stopAllAudio() {
-  clearInterval(boxTimer);
-  if (audioEl) audioEl.pause();
+  soundtrack.pause();
   if (liveSource) { try { liveSource.disconnect(); } catch {} liveSource = null; }
   if (liveStream) { liveStream.getTracks().forEach((t) => t.stop()); liveStream = null; }
   audioMode = 'off';
-  simEnergy.bass = simEnergy.mid = simEnergy.treble = 0;
-  $('musicBtn').textContent = '♪ 八音盒律动：关';
-  $('musicBtn').classList.remove('active');
   $('liveListenBtn').textContent = '🎙 联动网易云/外放：关';
   $('liveListenBtn').classList.remove('active');
   $('tabAudioBtn').textContent = '🖥 捕获网页音频（耳机）';
   $('tabAudioBtn').classList.remove('active');
 }
 
-function strikeTone(freq, vol, dur, type = 'sine') {
-  const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-  osc.type = type; osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.0008, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(vol, audioCtx.currentTime + 0.035);
-  gain.gain.exponentialRampToValueAtTime(0.0005, audioCtx.currentTime + dur);
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.start(); osc.stop(audioCtx.currentTime + dur + 0.03);
-}
-
-function playBoxNote() {
-  if (audioMode !== 'box' || !audioCtx) return;
-  const [mel, bass] = BOX_NOTES[noteIdx++ % BOX_NOTES.length];
-  strikeTone(mel, 0.08, 1.05, 'sine');
-  strikeTone(mel * 2, 0.018, 0.55, 'triangle');
-  if (bass > 0) { strikeTone(bass, 0.065, 1.2, 'sine'); simEnergy.bass = 1.0; }
-  else simEnergy.bass = Math.max(simEnergy.bass, 0.45);
-  simEnergy.mid = 0.88; simEnergy.treble = 0.95;
-}
-
-$('musicBtn').addEventListener('click', async () => {
-  if (audioMode === 'box' || audioMode === 'file') { stopAllAudio(); return; }
-  await ensureAudioCtx();
-  stopAllAudio();
-  if (audioEl) {
-    audioMode = 'file';
-    await audioEl.play();
-    $('musicBtn').textContent = '♪ 本地音乐律动：开';
-    $('musicBtn').classList.add('active');
-    showToast('外围银河海浪正随本地音乐律动 ♪');
-  } else {
-    audioMode = 'box';
-    playBoxNote();
-    boxTimer = setInterval(playBoxNote, 560);
-    $('musicBtn').textContent = '♪ 八音盒律动：开';
-    $('musicBtn').classList.add('active');
-    showToast('八音盒已开启，看外围银河轻轻律动 ♪');
+async function playSoundtrack(userInitiated = false) {
+  if (musicBusy) return;
+  musicBusy = true;
+  try {
+    if (userInitiated) await ensureAudioCtx();
+    await app.ready;
+    stopAllAudio();
+    if (audioCtx?.state === 'running') {
+      if (!musicSource) {
+        musicSource = audioCtx.createMediaElementSource(soundtrack.audio);
+        musicAnalyser = audioCtx.createAnalyser();
+        musicAnalyser.fftSize = 256;
+        musicAnalyser.smoothingTimeConstant = 0.72;
+        musicSource.connect(musicAnalyser);
+        musicAnalyser.connect(audioCtx.destination);
+      }
+      analyser = musicAnalyser;
+    }
+    audioMode = 'song';
+    if (!await soundtrack.play()) audioMode = 'off';
+  } catch {
+    audioMode = 'off';
+    soundtrack.pause();
+    showToast('点播放按钮，继续音乐与开场');
+  } finally {
+    musicBusy = false;
   }
+}
+
+function toggleSoundtrack() {
+  if (soundtrack.status === 'playing' || soundtrack.status === 'buffering') { stopAllAudio(); return; }
+  playSoundtrack(true);
+}
+$('musicBtn').addEventListener('click', toggleSoundtrack);
+$('quickMusicBtn').addEventListener('click', toggleSoundtrack);
+$('musicStartBtn').addEventListener('click', () => playSoundtrack(true));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && app.isIntroActive && soundtrack.status === 'playing') stopAllAudio();
 });
 
 // 联动网易云 / QQ音乐等任意正在外放的播放器（高保真关闭降噪收音）
@@ -446,31 +460,11 @@ $('tabAudioBtn').addEventListener('click', async () => {
   }
 });
 
-$('musicFileInput').addEventListener('change', async (e) => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  await ensureAudioCtx();
-  stopAllAudio();
-  if (audioEl) { audioEl.pause(); URL.revokeObjectURL(audioEl.src); }
-  audioEl = new Audio(URL.createObjectURL(file));
-  audioEl.loop = true;
-  const src = audioCtx.createMediaElementSource(audioEl);
-  analyser = audioCtx.createAnalyser();
-  analyser.fftSize = 256;
-  analyser.smoothingTimeConstant = 0.72;
-  src.connect(analyser); analyser.connect(audioCtx.destination);
-  await audioEl.play();
-  audioMode = 'file';
-  $('musicBtn').textContent = '♪ 本地音乐律动：开';
-  $('musicBtn').classList.add('active');
-  showToast(`已载入：${file.name} ♪`);
-});
-
 const freqData = new Uint8Array(128);
 (function tickBeat() {
   requestAnimationFrame(tickBeat);
   let tBass = 0, tMid = 0, tTreble = 0;
-  if ((audioMode === 'file' || audioMode === 'mic' || audioMode === 'tab') && analyser) {
+  if ((audioMode === 'song' && soundtrack.status === 'playing' || audioMode === 'mic' || audioMode === 'tab') && analyser) {
     analyser.getByteFrequencyData(freqData);
     let bSum = 0, mSum = 0, hSum = 0;
     for (let i = 0; i < 7; i++) bSum += freqData[i];
@@ -480,13 +474,6 @@ const freqData = new Uint8Array(128);
     tBass = Math.min(1.25, Math.pow((bSum / (7 * 255)) * gainBoost, 1.1) * 1.7);
     tMid = Math.min(1.15, (mSum / (21 * 255)) * 1.6 * gainBoost);
     tTreble = Math.min(1.15, (hSum / (40 * 255)) * 1.8 * gainBoost);
-  } else if (audioMode === 'box') {
-    simEnergy.bass *= 0.945;
-    simEnergy.mid *= 0.955;
-    simEnergy.treble *= 0.93;
-    tBass = simEnergy.bass;
-    tMid = simEnergy.mid;
-    tTreble = simEnergy.treble;
   }
   app.ctrl.bass += (tBass - app.ctrl.bass) * 0.22;
   app.ctrl.mid += (tMid - app.ctrl.mid) * 0.2;
@@ -541,3 +528,9 @@ createGestureController({
 
 // Read-only scene status is also available to local preview tooling through this export.
 export { app };
+
+app.ready.then(() => {
+  sceneReady = true;
+  renderMusicState();
+  return playSoundtrack();
+});

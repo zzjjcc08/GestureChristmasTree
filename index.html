@@ -18,6 +18,7 @@
 </head>
 <body>
   <div id="canvas-container" aria-label="3D 星钻圣诞树画布"></div>
+  <button class="music-start" id="musicStartBtn" disabled>♫ 音乐加载中…</button>
 
   <header class="top-header" id="topHeader">
     <h1 class="christmas-title" aria-label="Merry Christmas">
@@ -38,6 +39,7 @@
     <button class="orb-btn" data-shape-quick="nebula" title="散落星云">✧</button>
     <button class="orb-btn" id="quickRainBtn" title="天降钻石银河雨">☄</button>
     <button class="orb-btn" id="quickPhotoBtn" title="抽一张回忆照片">◈</button>
+    <button class="orb-btn" id="quickMusicBtn" title="播放音乐" aria-label="播放或暂停背景音乐" aria-pressed="false">♫</button>
   </nav>
 
   <!-- 右侧可收起透明侧边抽屉（默认收起） -->
@@ -80,13 +82,9 @@
           <input type="file" id="photoFileInput" accept="image/*" multiple hidden />
         </label>
         <button class="action-btn" id="clearPhotosBtn" hidden>✕ 清空网页导入照片</button>
-        <button class="action-btn" id="musicBtn">♪ 八音盒律动：关</button>
+        <button class="action-btn" id="musicBtn">♫ 播放 Mr. “Broken Heart”</button>
         <button class="action-btn" id="liveListenBtn">🎙 联动网易云/外放：关</button>
         <button class="action-btn" id="tabAudioBtn">🖥 捕获网页音频（耳机）</button>
-        <label class="action-btn file-btn">
-          ♫ 换本地音乐
-          <input type="file" id="musicFileInput" accept="audio/*" hidden />
-        </label>
         <button class="action-btn" id="gestureBtn" title="握拳聚树；伸出食指、中指、无名指切星环；张手切星云。左右上下移动转视角；双拳拉开放大、靠拢缩小。开启后停止自动旋转。">✋ 手势控制：关</button>
         <details class="gesture-help">
           <summary>手势操作说明</summary>

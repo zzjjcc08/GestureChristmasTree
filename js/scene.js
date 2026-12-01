@@ -37,7 +37,7 @@ const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46]
 // All intro timing is configured in config.js and sampled by intro.js.
 const LEAD_END = introBoundaries().crowned;
 
-export function createStarlightScene(container, onPhotoClick) {
+export function createStarlightScene(container, onPhotoClick, { introClock = null } = {}) {
   const greetingTitle = createGreetingTitle();
   const scene = new THREE.Scene();
   // The sky dome owns both the background gradient and the aurora.
@@ -272,13 +272,16 @@ export function createStarlightScene(container, onPhotoClick) {
   const cameraFollowQuaternion = new THREE.Quaternion();
   const cameraOriginalQuaternion = new THREE.Quaternion();
   let cameraFollowInitialized = false;
+  let referenceTime = 0;
 
   function replayIntro() {
-    introTime = 0;
+    introClock?.rewind();
+    introTime = introClock ? introClock.sample().time : 0;
+    referenceTime = introTime;
     treeSpin = 0;
     introLandedBurst = false;
     arrivalBurst = false;
-    introFrame = sampleIntro(0, INTRO_CONFIG, introTiming);
+    introFrame = sampleIntro(introTime, INTRO_CONFIG, introTiming);
     introCamera.reset(camera.aspect, camera.fov);
     cameraFollowInitialized = false;
     ctrl.rotX = ctrl.targetRotX = 0.02;
@@ -429,8 +432,11 @@ export function createStarlightScene(container, onPhotoClick) {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     if (!ctrl.gestureActive) SHAPE_UNIFORMS.uOrbitTime.value += dt;
-    introTime += dt;
+    const previousIntroTime = introTime;
+    introTime = introClock && introFrame.active ? Math.max(introTime, introClock.sample().time) : introTime + dt;
+    const introDelta = introTime - previousIntroTime;
     introFrame = sampleIntro(introTime, INTRO_CONFIG, introTiming);
+    referenceTime = previousIntroTime < introTiming.end ? introTime : referenceTime + dt;
     greetingTitle.update(introTime, introFrame.boundaries.crowned);
     shapeElapsed=Math.min(SHAPE_TRANSITION.duration,shapeElapsed+dt);
     const linearProgress=shapeElapsed/SHAPE_TRANSITION.duration;
@@ -475,14 +481,14 @@ export function createStarlightScene(container, onPhotoClick) {
       seaMat.uniforms.uPulseR.value = Math.min(28, Math.max(0, introFrame.impactAge) * 9);
       const moving = phase === 'rise';
       const handoff = Math.min(1,Math.max(0,(introTime-boundaries.landed)/0.35));
-      effects.updateLeadStar(grow, phase !== 'fall', handoff, moving, introFrame.starPosition, 1, introTime, dt);
+      effects.updateLeadStar(grow, phase !== 'fall', handoff, moving, introFrame.starPosition, 1, introTime, introDelta);
     } else {
       if (!introLandedBurst && activeShape === 'tree') {
         introLandedBurst = true;
-        effects.referenceEffects.crown(elapsed-afterCrown);
+        effects.referenceEffects.crown(referenceTime-afterCrown);
       }
       const leadFade = Math.max(0, 1 - afterCrown / 0.85);
-      effects.updateLeadStar(1, leadFade > 0.01, leadFade, false, introFrame.starPosition, 1, introTime, dt);
+      effects.updateLeadStar(1, leadFade > 0.01, leadFade, false, introFrame.starPosition, 1, introTime, introDelta);
       const pop = Math.min(1, afterCrown / 0.85);
       const easeOut = 1 - Math.pow(1 - pop, 3);
       starOpacity = easeOut;
@@ -508,7 +514,7 @@ export function createStarlightScene(container, onPhotoClick) {
       pixelScale:renderer.domElement.height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2))});
 
     // 缓缓优雅自转
-    if (ctrl.autoSpin && !ctrl.gestureActive && introTime >= introFrame.boundaries.rise) treeSpin += dt * (introFrame.active ? 0.08 : 0.16);
+    if (ctrl.autoSpin && !ctrl.gestureActive && introTime >= introFrame.boundaries.rise) treeSpin += (introFrame.active ? introDelta * 0.08 : dt * 0.16);
     ctrl.rotY += (ctrl.targetRotY - ctrl.rotY) * 0.08;
     ctrl.targetRotX = THREE.MathUtils.clamp(ctrl.targetRotX, ORBIT_CAMERA.minPitch, ORBIT_CAMERA.maxPitch);
     ctrl.targetZoom = THREE.MathUtils.clamp(ctrl.targetZoom, ORBIT_CAMERA.minZoom, ORBIT_CAMERA.maxZoom);
@@ -528,8 +534,8 @@ export function createStarlightScene(container, onPhotoClick) {
         cameraFollowInitialized = true;
       } else {
         const angle=cameraFollowQuaternion.angleTo(desiredQuaternion);
-        const response=1-Math.exp(-dt/INTRO_CONFIG.cameraFollow.rotationSmoothTime);
-        cameraFollowQuaternion.slerp(desiredQuaternion, Math.min(response,INTRO_CONFIG.cameraFollow.maxRotationSpeed*dt/Math.max(angle,1e-8)));
+        const response=1-Math.exp(-introDelta/INTRO_CONFIG.cameraFollow.rotationSmoothTime);
+        cameraFollowQuaternion.slerp(desiredQuaternion, Math.min(response,INTRO_CONFIG.cameraFollow.maxRotationSpeed*introDelta/Math.max(angle,1e-8)));
       }
       cameraOriginalPosition.fromArray(introFrame.cameraPosition);
       cameraAim.fromArray(introFrame.cameraTarget);
@@ -581,12 +587,12 @@ export function createStarlightScene(container, onPhotoClick) {
 
     diamondSnow.update(dt, elapsed);
     introSnow.update(introFrame, camera, renderer);
-    fallingStar.update(introFrame, dt, camera);
+    fallingStar.update(introFrame, introDelta, camera);
     riseTrail.update(introFrame,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     aurora.update(introFrame);
-    effects.updateTransients(dt, elapsed);
-    effects.referenceEffects.update(elapsed,
+    effects.updateTransients(dt, elapsed, introDelta, introTime);
+    effects.referenceEffects.update(referenceTime,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     composer.render();
   }
@@ -605,9 +611,10 @@ export function createStarlightScene(container, onPhotoClick) {
   renderer.setRenderTarget(composer.renderTarget1);
   const programsReady = renderer.compileAsync(scene, camera);
   renderer.setRenderTarget(null);
-  programsReady.then(startAnimation, startAnimation);
+  const ready = programsReady.then(startAnimation, startAnimation);
 
   return {
+    ready,
     get isIntroActive() { return introFrame.active; },
     get introState() { return { ...introFrame, cameraPosition: camera.position.toArray(), cameraQuaternion: camera.quaternion.toArray(), treeRotation: root.rotation.toArray() }; },
     get auroraState() { return aurora.state; },

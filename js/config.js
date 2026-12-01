@@ -132,6 +132,23 @@ export const INTRO_CONFIG = {
   transition: { compress: 0.08, burst: 0, vortexStart: 0.85, vortexReady: 2.7, lift: 2.5, crown: 13.7, finish: 15.5 },
 };
 
+export const INTRO_MUSIC = {
+  src: './assets/audio/mr-broken-heart.mp3',
+  title: 'Mr. “Broken Heart”', artist: '松下優也', volume: 0.72,
+  startTime: 0, entryTime: INTRO_CONFIG.entry.start,
+  cues: [
+    { audio: 0, stage: 'start' },
+    { audio: 2.776, stage: 'entry' },
+    { audio: 6.795, stage: 'contact' },
+    { audio: 9.121, stage: 'rise' },
+    { audio: 11.747, progress: 0.25 },
+    { audio: 12.679, progress: 0.41 },
+    { audio: 15.154, progress: 0.74 },
+    { audio: 16.698, stage: 'crowned' },
+    { audio: 18.498, stage: 'end' },
+  ],
+};
+
 // World-space sky. Heights/widths are world units; angles and speeds are radians.
 export const ORBIT_CAMERA = {
   minPitch: -0.42, maxPitch: 0.55, minZoom: 15, maxZoom: 40,

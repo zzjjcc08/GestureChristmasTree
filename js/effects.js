@@ -286,8 +286,8 @@ export function createStarEffects(root, scene, starTex) {
     wishMeteors.push({ mesh: sp, t: 0 });
   }
 
-  function updateTransients(dt, elapsed) {
-    leadPool.step(dt, elapsed, 1.45, 0.975);
+  function updateTransients(dt, elapsed, leadDelta = dt, leadTime = elapsed) {
+    if (leadDelta > 0) leadPool.step(leadDelta, leadTime, 1.45, 0.975);
     rainPool.step(dt, elapsed, 0.55, 0.968);
 
     // 推动天降碎钻银河流星雨

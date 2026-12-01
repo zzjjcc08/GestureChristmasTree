@@ -37,6 +37,26 @@ html, body {
 #canvas-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
 #canvas-container:active { cursor: grabbing; }
 
+.music-start {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 108px);
+  transform: translateX(-50%);
+  padding: 13px 24px;
+  max-width: calc(100vw - 32px);
+  border: 1px solid rgba(218, 189, 123, 0.42);
+  border-radius: 24px;
+  background: rgba(5, 15, 30, 0.88);
+  color: #e4c98d;
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+.music-start:disabled { cursor: wait; opacity: 0.72; }
+.music-start[hidden] { display: none; }
+
 .top-header {
   --heading-size: clamp(62px, 6vw, 86px);
   position: fixed;
