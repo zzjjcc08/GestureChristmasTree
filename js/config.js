@@ -183,6 +183,7 @@ export const NEBULA_STYLE = {
   drift: 0.16, orbitSpeed: 0.025, cameraDistance: 14.5,
   armFraction: 0.72, arms: 3, winding: 0.19, armSpread: 0.4,
   armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 5.6,
+  armTipElevations: [0.56, -0.5, 0.05],
   pointScale: 1.28, dustGain: 1.16,
   ornamentNearFade: [1.2, 3],
   needleOpacity: 0.11, pointOpacity: 0.88, sandOpacity: 0.73, ribbonOpacity: 0.65,

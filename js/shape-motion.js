@@ -92,9 +92,12 @@ export function nebulaArmTaper(radius) {
 // Every arm points toward the same star in 3D while stopping short of it.
 // The inner gap keeps the central star readable from every viewing direction.
 export function nebulaArmPoint(radius, arm, output = new Float32Array(3)) {
+  const taper = nebulaArmTaper(radius);
+  const elevation = NEBULA_STYLE.armTipElevations[arm % NEBULA_STYLE.armTipElevations.length];
   const angle = arm * Math.PI * 2 / NEBULA_STYLE.arms + NEBULA_STYLE.winding * (NEBULA_STYLE.armInnerRadius + (radius - NEBULA_STYLE.armInnerRadius) * nebulaArmTaper(radius));
   output[0] = Math.cos(angle) * radius;
-  output[1] = NEBULA_STYLE.centerY + Math.sin(angle * 0.75 + arm) * NEBULA_STYLE.armHeight * nebulaArmTaper(radius);
+  output[1] = NEBULA_STYLE.centerY + Math.tan(elevation) * radius * (1 - taper)
+    + Math.sin(angle * 0.75 + arm) * NEBULA_STYLE.armHeight * taper;
   output[2] = Math.sin(angle) * radius;
   return output;
 }

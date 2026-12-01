@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TREE_STYLE, RING_STYLE, NEBULA_STYLE, GALAXY_STYLE, SHAPE_RIBBON } from './config.js';
 import { buildSpiralRibbonGeometry } from './shaders.js';
+import { spiralPoint } from './spiral-path.js';
 import { seededRandom } from './tree-form.js';
 import { SHAPE_GLSL, SHAPE_UNIFORMS, nebulaArmPoint, nebulaArmTaper } from './shape-motion.js';
 
@@ -24,10 +25,12 @@ export function ribbonTarget(progress, shape, arm = 0) {
 
 export function createShapeRibbon(root) {
   const settings = SHAPE_RIBBON;
-  const path = buildSpiralRibbonGeometry(TREE_STYLE.turns, 0, TREE_STYLE.spiralRadius, 420);
-  const positions = path.getAttribute('position');
-  const curve = new THREE.CatmullRomCurve3(Array.from({ length: positions.count }, (_, index) => new THREE.Vector3().fromBufferAttribute(positions, index)));
-  path.dispose();
+  const curve = new class extends THREE.Curve {
+    getPoint(progress, target = new THREE.Vector3()) {
+      return target.fromArray(spiralPoint(progress));
+    }
+  }();
+  curve.arcLengthDivisions = 2400;
   const geometry = new THREE.TubeGeometry(curve, 420, TREE_STYLE.ribbonThickness, 6, false);
   const attributes = { aU: [] };
   const vertices = geometry.attributes.position;

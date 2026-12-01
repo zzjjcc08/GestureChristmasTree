@@ -50,8 +50,8 @@ html, body {
   transition: opacity .8s ease;
 }
 .christmas-title {
-  --title-ink: #e2e5e9;
-  --title-reflection: #eee2cc;
+  --title-ink: #d9b86e;
+  --title-reflection: #edcf8d;
   position: relative;
   display: flex;
   align-items: center;
@@ -75,7 +75,7 @@ html, body {
   opacity: 0;
   padding: 0 .12em;
   margin: 0 -.12em;
-  background: linear-gradient(110deg, var(--title-ink) 0%, var(--title-ink) 43%, var(--title-reflection) 49%, #f4f1eb 50%, var(--title-ink) 57%, var(--title-ink) 100%);
+  background: linear-gradient(110deg, var(--title-ink) 0%, var(--title-ink) 43%, var(--title-reflection) 49%, #f2d79c 50%, var(--title-ink) 57%, var(--title-ink) 100%);
   background-size: 300% 100%;
   background-position: 150% 50%;
   background-clip: text;

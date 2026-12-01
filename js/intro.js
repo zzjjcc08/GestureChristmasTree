@@ -1,6 +1,7 @@
 // One clock directs the same star, camera, sea and gathering particles.
 // This module is independent of WebGL so boundaries can be checked numerically.
-import { INTRO_CONFIG, GROUND_SNOW, WINTER_LANDSCAPE, TREE_STYLE, TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R } from './config.js';
+import { INTRO_CONFIG, GROUND_SNOW, WINTER_LANDSCAPE, TREE_BASE_Y } from './config.js';
+import { spiralPoint } from './spiral-path.js';
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (v) => { const t = clamp(v); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -76,10 +77,7 @@ export function starPositionAt(time, config = INTRO_CONFIG, boundaries = introBo
   if (t >= b.rise) {
     const p = clamp((t - b.rise) / (b.crowned - b.rise));
     const grow = 0.25 * p + 0.75 * (0.5 - 0.5 * Math.cos(p * Math.PI));
-    const radius = TREE_BASE_R * TREE_STYLE.spiralRadius, angle = grow * Math.PI * 2 * TREE_STYLE.turns;
-    const opening = smooth(grow / config.spiralOpen);
-    return [Math.cos(angle) * (1 - grow) * radius * opening,
-      TREE_BASE_Y + grow * (TREE_HEIGHT + 0.52), Math.sin(angle) * (1 - grow) * radius * opening];
+    return Array.from(spiralPoint(grow, { opening: config.spiralOpen }));
   }
   if (t >= b.landed) return [0, TREE_BASE_Y, 0];
   if (t < config.entry.join) return incomingPosition(t, config);
@@ -97,7 +95,6 @@ export function sampleIntro(time, config = INTRO_CONFIG) {
   const p = clamp((t - b.rise) / (b.crowned - b.rise));
   // Keep the original slow spiral and its pace through the middle of the tree.
   const grow = 0.25 * p + 0.75 * (0.5 - 0.5 * Math.cos(p * Math.PI));
-  const radius = TREE_BASE_R * TREE_STYLE.spiralRadius;
   const landing = [0, TREE_BASE_Y, 0];
   const falling = descentPosition(fall, config);
   const cameraSubject=t<config.entry.join ? incomingPosition(t,config) : falling;
@@ -106,10 +103,7 @@ export function sampleIntro(time, config = INTRO_CONFIG) {
   const flightPosition=cameraSubject.map((v,i)=>v+tremor*(
     Math.sin((t-config.entry.start)*config.entry.jitterHz*6.283+i*1.8)
     +0.3*Math.sin((t-config.entry.start)*config.entry.jitterHz*10.7+i*2.1)));
-  const angle = grow * Math.PI * 2 * TREE_STYLE.turns;
-  const opening = smooth(grow / config.spiralOpen);
-  const spiral = [Math.cos(angle) * (1 - grow) * radius * opening,
-    TREE_BASE_Y + grow * (TREE_HEIGHT + 0.52), Math.sin(angle) * (1 - grow) * radius * opening];
+  const spiral = Array.from(spiralPoint(grow, { opening: config.spiralOpen }));
   const starPosition = t < b.landed ? flightPosition : t < b.rise ? landing : spiral;
   // Only the camera brakes: the star keeps its impact speed independently.
   const brake = config.cameraBrakeStart;

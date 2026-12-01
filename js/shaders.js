@@ -1,6 +1,7 @@
 // 星钻圣诞树 · 极细星沙着色器、银河涟漪着色器与针芒北极星贴图
 import * as THREE from 'three';
-import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, TREE_STYLE, RING_STYLE, NEBULA_STYLE } from './config.js';
+import { RING_STYLE, NEBULA_STYLE } from './config.js';
+import { spiralPoint } from './spiral-path.js';
 import { SNOW_DRIFT_GLSL } from './snow-surface.js';
 import { SHAPE_GLSL } from './shape-motion.js';
 
@@ -253,15 +254,7 @@ export function buildSpiralRibbonGeometry(turns, phaseOffset, radiusScale, steps
   const pts = new Float32Array((steps + 1) * 3);
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    const h = t * 0.99;
-    const baseBlend = THREE.MathUtils.smoothstep(t, 0, TREE_STYLE.ribbonBaseBlend);
-    const y = TREE_BASE_Y + h * TREE_HEIGHT + TREE_STYLE.ribbonBaseLift * (1 - baseBlend);
-    const variation = 1 + TREE_STYLE.ribbonRadiusVariation * Math.sin(t * Math.PI * 5) * Math.sin(t * Math.PI);
-    const r = ((1 - h) * TREE_BASE_R + 0.08) * radiusScale * variation * (1 - TREE_STYLE.ribbonBaseInset * (1 - baseBlend));
-    const a = t * Math.PI * 2 * turns + phaseOffset;
-    pts[i * 3] = Math.cos(a) * r;
-    pts[i * 3 + 1] = y;
-    pts[i * 3 + 2] = Math.sin(a) * r;
+    pts.set(spiralPoint(t, { turns, phaseOffset, radiusScale }), i * 3);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pts, 3));

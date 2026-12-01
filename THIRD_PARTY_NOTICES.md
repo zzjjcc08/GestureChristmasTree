@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Shared rising path and spatial arm tangents · 2026-12-01
+
+The official [Three.js Curve source](https://github.com/mrdoob/three.js/blob/dev/src/extras/core/Curve.js) (MIT) informed the use of one analytic getPoint function with arc-length mapping for TubeGeometry. The project-authored spiral sampler preserves the existing star motion and is shared by the ribbon and embers. Spatial nebula tip slopes and their smooth outer blend are project implementations using the previously documented galaxy references. No new dependency or external source code was copied.
+
 ## Tangerine greeting and reference handwriting animation · 2026-12-01
 
 `assets/fonts/Tangerine.ttf` is extracted unchanged from the embedded Tangerine font in the user-supplied `christmas-tree.html`. Tangerine is licensed under the SIL Open Font License 1.1; `assets/fonts/Tangerine-OFL.txt` contains its license and copyright, sourced from [Google Fonts Tangerine](https://github.com/google/fonts/tree/main/ofl/tangerine).

@@ -1,4 +1,11 @@
-## 2026-12-01 · Cinematic text title
+## 2026-12-01 · Shared rising-star path, spatial nebula tips and gold title
+
+- Fixes the rising star diverging from its white spiral: starPositionAt, sampleIntro, the tube and falling embers now sample one analytic path in js/spiral-path.js. The star keeps its original opening, acceleration, crown position and timing. Three.js Curve supplies arc-length mapping for the tube while its reveal attributes retain the same growth parameter as the star. Shape handoffs retain the existing dissolve behavior.
+- Nebula arm tips now occupy high, low and middle elevations, with radial inner tangents aimed at the central star. Their planar inner radius remains 3.2 and all three keep a clear gap. Particles and galactic dust continue to share nebulaArmPoint. Adjust NEBULA_STYLE.armTipElevations in js/config.js (radians, ordered by arm); armHeight controls the outer vertical waves.
+- Title ink is champagne gold (#d9b86e), with gold reflections (#edcf8d / #f2d79c), including the sheen highlight. Font, top placement and crown-synchronized focus animation are retained. Color controls: style.css .christmas-title and .title-word.
+- Shared rise controls: js/config.js TREE_STYLE.turns / spiralRadius and INTRO_CONFIG.spiralOpen; path implementation: js/spiral-path.js. The previous independent ribbon base-lift/inset/variation settings no longer define the main spiral.
+- Verified 1,001 rise samples with zero star/curve or tail/curve error; rendered tube center error below 0.000003 world units and ember birth-position error below 0.000016. Three distinct tip heights and inward tangent alignment pass. All 12 interrupted shape reversals retain the 36 ornaments and avoid a solid morph band. Headless Edge title checks pass crown synchronization, replay, late readiness and desktop bounds; inspected rise, nebula and gold-title screenshots. These checks do not establish real-phone performance.
+- Reference: official Three.js Curve implementation (MIT), analytic sampling and arc-length mapping concepts; no new dependency or copied source.
 
 ## 2026-12-01 · Crown-synchronized cinematic title
 
