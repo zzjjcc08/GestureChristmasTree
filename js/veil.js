@@ -80,7 +80,7 @@ export function createGossamerVeil(root) {
         float isMist = step(0.8, aKind);
         float baseAlpha = mix(0.38 + 0.54 * tw + flash * 0.48, 0.095 + 0.08 * tw, isMist);
         vAlpha = rev * outerFade * baseAlpha * uVeilAlpha;
-        vAlpha *= shapeBrightness(aRing, aHeight);
+        vAlpha *= shapeBrightness(aRing, aHeight) * nebulaTipFade(aNebula);
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float nebulaSize = mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend);
@@ -263,7 +263,6 @@ export function createFallingDiamonds(scene) {
   const sizes = new Float32Array(COUNT);
   const phases = new Float32Array(COUNT);
   const layers = new Float32Array(COUNT);
-  const baseZ = new Float32Array(COUNT);
   const columnSpeeds = new Float32Array(columns * slices);
   const columnLayers = new Float32Array(columns * slices);
   const range = (bounds) => bounds[0]+random()*(bounds[1]-bounds[0]);
@@ -281,8 +280,7 @@ export function createFallingDiamonds(scene) {
     layers[i] = layer;
     pos[i * 3] = centerX-width/2+(column%columns+0.5+jitter())*width/columns;
     pos[i * 3 + 1] = snowConfig.minHeight+(i%rows+0.5+jitter())*heightSpan/rows;
-    baseZ[i] = minZ+(Math.floor(column/columns)+0.5+jitter())*depthSpan/slices;
-    pos[i * 3 + 2] = baseZ[i];
+    pos[i * 3 + 2] = minZ+(Math.floor(column/columns)+0.5+jitter())*depthSpan/slices;
     speeds[i] = columnSpeeds[column];
     sizes[i] = range(layer===1?depth.nearSize:layer===-1?depth.farSize:depth.middleSize);
     phases[i] = random() * Math.PI * 2;
@@ -292,11 +290,13 @@ export function createFallingDiamonds(scene) {
   geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
   geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
   geo.setAttribute('aLayer', new THREE.BufferAttribute(layers, 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
 
   const mat = new THREE.ShaderMaterial({
     vertexShader: `
-      attribute float aSize; attribute float aPhase; attribute float aLayer;
+      attribute float aSize; attribute float aPhase; attribute float aLayer; attribute float aSpeed;
       uniform float uTime; uniform float uPixelRatio; uniform float uFlakeSize;
+      uniform vec4 uSnowMotion, uSnowBounds;
       uniform vec3 uLayerOpacity;
       uniform vec2 uNearFade;
       uniform float uNearMaxPixels;
@@ -306,12 +306,17 @@ export function createFallingDiamonds(scene) {
         float tw = 0.4 + 0.6 * sin(uTime * 2.8 + aPhase);
         float glint = pow(max(0.0, sin(uTime * 3.9 + aPhase * 1.8)), 8.0);
         vGlint = clamp(tw * 0.6 + glint * 0.95, 0.25, 1.35);
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vec3 point = position;
+        point.x += uSnowMotion.y + cos(aPhase) * uSnowMotion.z + sin(aPhase) * uSnowMotion.w;
+        point.x = uSnowBounds.x + mod(point.x-uSnowBounds.x+uSnowBounds.y*0.5,uSnowBounds.y)-uSnowBounds.y*0.5;
+        point.y = uSnowBounds.z + mod(point.y-uSnowBounds.z-aSpeed*uSnowMotion.x,uSnowBounds.w);
+        point.z += sin(uTime*0.45+aPhase)*(aLayer>0.0?0.85:0.4);
+        vec4 mv = modelViewMatrix * vec4(point, 1.0);
         float distance = -mv.z;
         vNear = 1.0-smoothstep(5.0,18.0,distance);
         float layerAlpha = aLayer>0.5 ? uLayerOpacity.z : aLayer< -0.5 ? uLayerOpacity.x : uLayerOpacity.y;
         vDepthAlpha = layerAlpha*smoothstep(uNearFade.x,uNearFade.y,distance);
-        vDepthAlpha *= 1.0-smoothstep(uSnowTop.x-uSnowTop.y,uSnowTop.x,position.y);
+        vDepthAlpha *= 1.0-smoothstep(uSnowTop.x-uSnowTop.y,uSnowTop.x,point.y);
         // Perspective creates size change and parallax; positions never follow the camera.
         gl_PointSize = distance>0.0 ? clamp(aSize*uFlakeSize*(0.88+0.18*vGlint)*uPixelRatio*22.0/max(1.0,distance),1.2,mix(24.0,uNearMaxPixels,vNear)*uPixelRatio) : 0.0;
         gl_Position = projectionMatrix * mv;
@@ -339,6 +344,8 @@ export function createFallingDiamonds(scene) {
       uNearFade: {value:new THREE.Vector2(depth.fadeStart,depth.fadeEnd)},
       uNearMaxPixels: {value:depth.nearMaxPixels}, uSoftness: {value:depth.softness},
       uSnowTop: {value:new THREE.Vector2(snowConfig.maxHeight,snowConfig.topFeather)},
+      uSnowMotion: {value:new THREE.Vector4(0,0,0,0)},
+      uSnowBounds: {value:new THREE.Vector4(centerX,width,snowConfig.minHeight,heightSpan)},
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
     },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending,
@@ -351,20 +358,12 @@ export function createFallingDiamonds(scene) {
   return {
     update(dt, elapsed) {
       mat.uniforms.uTime.value = elapsed;
-      const arr = geo.attributes.position.array;
       const snow = INTRO_VISUAL.snow;
-      for (let i = 0; i < COUNT; i++) {
-        arr[i * 3 + 1] -= dt * speeds[i] * snow.speed;
-        arr[i * 3] += (snow.wind + Math.sin(elapsed * 0.9 + phases[i]) * snow.sway) * dt;
-        arr[i * 3 + 2] = baseZ[i]+Math.sin(elapsed*0.45+phases[i])*(layers[i]>0?0.85:0.4);
-        const halfWidth=width/2;
-        if (arr[i * 3] < centerX-halfWidth) arr[i * 3] += halfWidth*2;
-        if (arr[i * 3] > centerX+halfWidth) arr[i * 3] -= halfWidth*2;
-        if (arr[i * 3 + 1] < snowConfig.minHeight) {
-          arr[i * 3 + 1] += heightSpan;
-        }
-      }
-      geo.attributes.position.needsUpdate = true;
+      const motion = mat.uniforms.uSnowMotion.value;
+      motion.x += dt * snow.speed;
+      motion.y += dt * snow.wind;
+      motion.z += Math.sin(elapsed * 0.9) * dt * snow.sway;
+      motion.w += Math.cos(elapsed * 0.9) * dt * snow.sway;
     },
     setTheme(th) { mat.uniforms.uTint.value.set(th.starTint); },
   };

@@ -131,11 +131,12 @@ class Fireworks {
       for (let j = 0; j < glitter; j++) add(head, 1 + rand() * (lags - 1));
     }
     this.dirAttr = [];
+    this.objects = [];
     for (const [data, isHead] of [[line, false], [head, true]]) {
       const g = geometry({ position: [data.position, 3], aSlot: [data.aSlot, 1], aDir: [data.aDir, 3], aR: [data.aR, 4], aLag: [data.aLag, 1] });
       this.dirAttr.push(g.getAttribute('aDir'));
       const m = material(fwShader(slots, isHead, lags), isHead ? POINT_FRAG : LINE_FRAG, this.uniforms);
-      addObj(scene, isHead ? new THREE.Points(g, m) : new THREE.LineSegments(g, m), order);
+      this.objects.push(addObj(scene, isHead ? new THREE.Points(g, m) : new THREE.LineSegments(g, m), order));
     }
     this.bursts = [];
   }
@@ -147,6 +148,9 @@ class Fireworks {
     }
   }
   update(t) {
+    const visible = this.bursts.some(burst => t >= burst.t && t - burst.t <= FW_TYPES[burst.type][3]);
+    for (const object of this.objects) object.visible = visible;
+    if (!visible) return;
     const { uB, uP, uC, uTr, uOnset } = this.uniforms;
     for (let s = 0; s < this.slots; s++) uB.value[s].set(0, 0, 0, -99);
     this.bursts.forEach((b, i) => {

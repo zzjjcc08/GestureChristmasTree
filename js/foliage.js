@@ -44,7 +44,7 @@ const NEEDLE_VERT = /* glsl */`
     float shimmer = 0.9 + 0.1 * sin(uTime * (0.7 + aRnd.y * 1.5) + aRnd.x * 60.0);
     vCol = mix(base, tip, aEnd) * shimmer * (1.0 + 1.3 * flash);
     vAlpha = reveal * uPresence * uAlpha * mix(1.0,${RING_STYLE.needleOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend));
-    vAlpha *= mix(1.0,${NEBULA_STYLE.needleOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)});
+    vAlpha *= mix(1.0,${NEBULA_STYLE.needleOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)}) * nebulaTipFade(aNebula);
     vAlpha *= mix(1.0,${GALAXY_STYLE.needleOpacity.toFixed(6)},uGalaxyBlend);
   }
 `;
@@ -84,7 +84,7 @@ const POINT_VERT = /* glsl */`
     }
     gl_PointSize = clamp(size * uScale / max(1.0, -mv.z)*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend), 1.0, aKind > 0.5 && aKind < 1.5 ? 9.0 : mix(6.0,7.0,uNebulaBlend));
     vCol = c; vAlpha = reveal * uPresence * alpha * mix(1.0,${RING_STYLE.pointOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend)); vKind = aKind;
-    vAlpha *= mix(1.0,${NEBULA_STYLE.pointOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)});
+    vAlpha *= mix(1.0,${NEBULA_STYLE.pointOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)}) * nebulaTipFade(aNebula);
     vAlpha *= mix(1.0,${GALAXY_STYLE.pointOpacity.toFixed(6)},uGalaxyBlend);
   }
 `;

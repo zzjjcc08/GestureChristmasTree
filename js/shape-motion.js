@@ -10,6 +10,10 @@ export const SHAPE_GLSL = `
   ${RING_GLSL}
   uniform float uRingBlend, uNebulaBlend, uGalaxyBlend, uTime;
   uniform float uNebulaRelease;
+  float nebulaTipFade(vec3 target) {
+    if (uNebulaBlend == 0.0) return 1.0;
+    return mix(1.0, smoothstep(${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[0])}, ${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[1])}, length(target.xz)), uNebulaBlend);
+  }
   vec4 shapeWeights(float height) {
     float away = clamp(uRingBlend + uNebulaBlend + uGalaxyBlend, 0.0, 1.0);
     float localAway = clamp(away + sin(away * 3.14159265) * (clamp(height, 0.0, 1.0) - 0.5) * ${literal(SHAPE_TRANSITION.heightStagger)}, 0.0, 1.0);
@@ -41,6 +45,7 @@ export const SHAPE_GLSL = `
     return vec3(cos(angle)*radius, height*cs-nextZ*sn+${literal(GALAXY_STYLE.centerY)}, height*sn+nextZ*cs);
   }
   vec3 morphPlaced(vec3 tree, vec3 ring, vec3 nebula, vec3 galaxy, float height) {
+    if (uRingBlend + uNebulaBlend + uGalaxyBlend == 0.0) return tree;
     vec4 weights = shapeWeights(height);
     vec3 point = tree * weights.x + ring * weights.y + nebula * weights.z + galaxy * weights.w;
     float arc = clamp(2.0 * (1.0 - dot(weights, weights)), 0.0, 1.0);
@@ -55,9 +60,15 @@ export const SHAPE_GLSL = `
     return point;
   }
   vec3 morphShape(vec3 tree, vec3 ring, vec3 nebula, vec3 galaxy, float height) {
-    return morphPlaced(tree, orbitRing(ring, uTime), orbitNebula(nebula, uTime), orbitGalaxy(galaxy, uTime), height);
+    if (uRingBlend + uNebulaBlend + uGalaxyBlend == 0.0) return tree;
+    vec3 ringPoint = ring, nebulaPoint = nebula, galaxyPoint = galaxy;
+    if (uRingBlend > 0.0) ringPoint = orbitRing(ring, uTime);
+    if (uNebulaBlend > 0.0) nebulaPoint = orbitNebula(nebula, uTime);
+    if (uGalaxyBlend > 0.0) galaxyPoint = orbitGalaxy(galaxy, uTime);
+    return morphPlaced(tree, ringPoint, nebulaPoint, galaxyPoint, height);
   }
   float shapeBrightness(vec3 ring, float height) {
+    if (uRingBlend == 0.0) return 1.0;
     vec4 weights = shapeWeights(height);
     float flatZ = -(ring.y - ${literal(RING_STYLE.centerY)}) * sin(${literal(RING_STYLE.tilt)}) + ring.z * cos(${literal(RING_STYLE.tilt)});
     float radius = length(vec2(ring.x, flatZ));
@@ -87,6 +98,11 @@ export const SHAPE_GLSL = `
 export function nebulaArmTaper(radius) {
   const unit = Math.max(0, Math.min(1, (radius - NEBULA_STYLE.armInnerRadius) / (NEBULA_STYLE.armTaperRadius - NEBULA_STYLE.armInnerRadius)));
   return unit * unit * (3 - 2 * unit);
+}
+
+export function nebulaArmWidth(radius) {
+  const unit = Math.max(0, Math.min(1, (radius - NEBULA_STYLE.armInnerRadius) / NEBULA_STYLE.armTipLength));
+  return Math.sqrt(unit) * (0.6 + 0.4 * unit);
 }
 
 // Every arm points toward the same star in 3D while stopping short of it.
@@ -122,12 +138,12 @@ export function buildNebulaTargets(positions, { seed = NEBULA_STYLE.seed, paired
     if (random() < NEBULA_STYLE.armFraction) {
       const arm = Math.floor(offset / stride) % NEBULA_STYLE.arms;
       const armRadius = NEBULA_STYLE.armInnerRadius + Math.pow(random(),0.8) * (NEBULA_STYLE.radius[1] - NEBULA_STYLE.armInnerRadius);
-      const taper = nebulaArmTaper(armRadius);
       const center = nebulaArmPoint(armRadius, arm);
-      const angleScatter = (random()+random()-1) * NEBULA_STYLE.armSpread * taper;
+      const width = nebulaArmWidth(armRadius);
+      const angleScatter = (random()+random()-1) * NEBULA_STYLE.armSpread * width;
       nextAngle = Math.atan2(center[2],center[0]) + angleScatter;
       nextRadius = armRadius;
-      const armWidth = taper * (0.75 + 0.25 * Math.sin(armRadius * 0.7 + arm) ** 2);
+      const armWidth = width * (0.75 + 0.25 * Math.sin(armRadius * 0.7 + arm) ** 2);
       height = center[1] + (random()+random()-1) * NEBULA_STYLE.armThickness * armWidth;
     }
     targets[offset] = Math.cos(nextAngle) * nextRadius;

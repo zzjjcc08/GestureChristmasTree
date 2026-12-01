@@ -73,7 +73,7 @@ export function createIntroCamera(config = INTRO_CONFIG) {
     aspect=viewAspect; fov=viewFov; previousTime=0;
     positionVelocity=[0,0,0];targetVelocity=[0,0,0];starVelocity=[0,0,0];
     target=undefined;
-    const initial=desired(sampleIntro(0,config));
+    const initial=desired(first);
     position=initial.cameraPosition; target=initial.cameraTarget;
   }
 
@@ -85,8 +85,8 @@ export function createIntroCamera(config = INTRO_CONFIG) {
     const until = Math.min(frame.time, blendEnd);
     while(previousTime<until-1e-9) {
       const dt=Math.min(1/120,until-previousTime);
-      const current=sampleIntro(previousTime+dt,config);
-      const before=sampleIntro(previousTime,config);
+      const current=sampleIntro(previousTime+dt,config,frame.boundaries);
+      const before=sampleIntro(previousTime,config,frame.boundaries);
       const velocity=scale(sub(current.cameraSubject,before.cameraSubject),1/dt);
       starVelocity=mix(starVelocity,velocity,1-Math.exp(-dt/settings.velocitySmoothTime));
       const goal=desired(current);

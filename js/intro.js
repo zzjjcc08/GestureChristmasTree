@@ -84,8 +84,8 @@ export function starPositionAt(time, config = INTRO_CONFIG, boundaries = introBo
   return descentPosition(sampleDescent(clamp((t - b.revealed) / config.fall), config), config);
 }
 
-export function sampleIntro(time, config = INTRO_CONFIG) {
-  const b = introBoundaries(config);
+export function sampleIntro(time, config = INTRO_CONFIG, boundaries = introBoundaries(config)) {
+  const b = boundaries;
   const t = Math.max(0, time);
   const descentTime = Math.max(0,t-b.revealed);
   const progress = clamp(descentTime / config.fall);

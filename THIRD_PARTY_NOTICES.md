@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Frame-work reduction and softer nebula ends · 2026-12-01
+
+GitHub references: the official Three.js [WebGLRenderer](https://github.com/mrdoob/three.js/blob/dev/src/renderers/WebGLRenderer.js) and [custom-attribute particle example](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_custom_attributes_particles.html), both MIT. The repository's bundled Three.js r160 implementation was also checked for compileAsync and its material traversal behavior. Shader warmup, static versus dynamic buffer handling and GPU particle attributes inform this optimization. Snow motion uses a project-authored factorization of the existing sinusoidal CPU update, preserving its accumulated per-frame movement. The softer nebula tip envelope references the already documented threejs-galaxy-shader conceptually; no external source was copied and no dependency was added.
+
 ## Shared rising path and spatial arm tangents · 2026-12-01
 
 The official [Three.js Curve source](https://github.com/mrdoob/three.js/blob/dev/src/extras/core/Curve.js) (MIT) informed the use of one analytic getPoint function with arc-length mapping for TubeGeometry. The project-authored spiral sampler preserves the existing star motion and is shared by the ribbon and embers. Spatial nebula tip slopes and their smooth outer blend are project implementations using the previously documented galaxy references. No new dependency or external source code was copied.

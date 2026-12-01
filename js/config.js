@@ -184,6 +184,7 @@ export const NEBULA_STYLE = {
   armFraction: 0.72, arms: 3, winding: 0.19, armSpread: 0.4,
   armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 5.6,
   armTipElevations: [0.56, -0.5, 0.05],
+  armTipLength: 4.5, armTipFade: [0.15, 2.2],
   pointScale: 1.28, dustGain: 1.16,
   ornamentNearFade: [1.2, 3],
   needleOpacity: 0.11, pointOpacity: 0.88, sandOpacity: 0.73, ribbonOpacity: 0.65,
@@ -267,6 +268,7 @@ export const STAR_STYLE = { hot: '#fff7e6', core: '#ffd46b', halo: '#e9a93b', em
 
 // 主星外观。尺寸为世界单位，时间为秒。入场、下落、螺旋上升共用同一颗星。
 export const FALLING_STAR = {
+  riseLight: { core: 0.94, glow: 0.76, halo: 0.6, flare: 0.8, tail: 0.86, transition: 0.65 },
   headSize: 1,                                   // 头部整体缩放
   coreSize: 0.62, glowSize: 1.9, glowOpacity: 0.85, haloSize: 4.6, haloOpacity: 0.3,
   flareSize: 3.6, flareOpacity: 0.6,             // 细十字星芒：长度固定，不伸缩

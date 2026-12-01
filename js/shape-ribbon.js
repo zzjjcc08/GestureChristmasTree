@@ -3,7 +3,7 @@ import { TREE_STYLE, RING_STYLE, NEBULA_STYLE, GALAXY_STYLE, SHAPE_RIBBON } from
 import { buildSpiralRibbonGeometry } from './shaders.js';
 import { spiralPoint } from './spiral-path.js';
 import { seededRandom } from './tree-form.js';
-import { SHAPE_GLSL, SHAPE_UNIFORMS, nebulaArmPoint, nebulaArmTaper } from './shape-motion.js';
+import { SHAPE_GLSL, SHAPE_UNIFORMS, nebulaArmPoint, nebulaArmWidth } from './shape-motion.js';
 
 export function ribbonTarget(progress, shape, arm = 0) {
   const settings = SHAPE_RIBBON;
@@ -100,7 +100,7 @@ export function createShapeRibbon(root) {
     const ringHeight = offset.y * 0.24;
     dustAttributes.aRing.push(Math.cos(angle)*radius, RING_STYLE.centerY + ringHeight*Math.cos(RING_STYLE.tilt)-flatZ*Math.sin(RING_STYLE.tilt), ringHeight*Math.sin(RING_STYLE.tilt)+flatZ*Math.cos(RING_STYLE.tilt));
     const nebula = ribbonTarget(progress,'nebula',arm);
-    const tipTaper = nebulaArmTaper(Math.hypot(nebula.x,nebula.z));
+    const tipTaper = nebulaArmWidth(Math.hypot(nebula.x,nebula.z));
     nebula.x += offset.x * settings.armWidth * spread * 4.2 * tipTaper;
     nebula.y += offset.y * settings.armDepth * spread * 3.6 * tipTaper;
     nebula.z += offset.z * settings.armWidth * spread * 4.2 * tipTaper;
@@ -139,7 +139,7 @@ export function createShapeRibbon(root) {
         float ringFacing = shapeBrightness(aRing,aProgress);
         float layerGain = weights.x + weights.y*${settings.ringDustGain.toFixed(6)}*ringFacing + weights.z*${NEBULA_STYLE.dustGain.toFixed(6)} + weights.w*0.8;
         float glint = pow(max(0.0,sin(uTime*1.6+aSeed*85.0)),18.0)*step(${(1-settings.glintFraction).toFixed(6)},aSeed);
-        vAlpha = dustPresence*layerGain*${settings.dustOpacity.toFixed(6)}*flicker*proximity*reveal;
+        vAlpha = dustPresence*layerGain*${settings.dustOpacity.toFixed(6)}*flicker*proximity*reveal*nebulaTipFade(aNebula);
         vColor = aColor * (1.05 + ${settings.glintGain.toFixed(6)} * glint);
       }`,
     fragmentShader: `varying vec3 vColor; varying float vAlpha;

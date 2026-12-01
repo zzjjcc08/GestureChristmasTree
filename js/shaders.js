@@ -65,7 +65,7 @@ export const TREE_SAND_VERT = `
     // uSand：成树时让普通碎钻退到枝叶之后，只留亮钻和闪光抢眼
     float sand = mix(uSand, 1.0, clamp(aAccent * 0.6 + vFlash * 0.7, 0.0, 1.0));
     vAlpha = uPresence * sand * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
-    vAlpha *= shapeBrightness(aRing, aHeight);
+    vAlpha *= shapeBrightness(aRing, aHeight) * nebulaTipFade(aScatter);
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float maxPx = aAccent > 0.7 ? 15.0 : 5.8;

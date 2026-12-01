@@ -190,11 +190,13 @@ export function createFallingStar(root, textures = {}) {
       const energy = 0.82 + 0.18 * Math.min(1, speed / 9);
       group.position.set(x, y, z);
       const s = cfg.headSize;
-      halo.scale.setScalar(cfg.haloSize * s); halo.material.opacity = cfg.haloOpacity * fade * breathe;
-      glow.scale.setScalar(cfg.glowSize * s); glow.material.opacity = cfg.glowOpacity * fade * breathe * energy;
-      core.scale.setScalar(cfg.coreSize * s); core.material.opacity = fade;
+      const rise = smooth((t - b.rise) / cfg.riseLight.transition);
+      const light = key => 1 + (cfg.riseLight[key] - 1) * rise;
+      halo.scale.setScalar(cfg.haloSize * s); halo.material.opacity = cfg.haloOpacity * fade * breathe * light('halo');
+      glow.scale.setScalar(cfg.glowSize * s); glow.material.opacity = cfg.glowOpacity * fade * breathe * energy * light('glow');
+      core.scale.setScalar(cfg.coreSize * s); core.material.opacity = fade * light('core');
       flare.scale.set(cfg.flareSize * s, cfg.flareSize * s, 1);
-      flare.material.opacity = cfg.flareOpacity * fade * (0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 4.1));
+      flare.material.opacity = cfg.flareOpacity * fade * (0.9 + 0.1 * Math.sin(t * 7.3) * Math.sin(t * 4.1)) * light('flare');
 
       // 光带：沿轨迹回溯 tailDuration 秒，靠近头部采样更密。
       root.worldToLocal(eye.copy(camera.position));
@@ -222,7 +224,7 @@ export function createFallingStar(root, textures = {}) {
       }
       tailGeometry.attributes.position.needsUpdate = true;
       // 尾巴太短（落地停留、刚起步）时淡出，避免头部后面糊成一团
-      tailMaterial.uniforms.uOpacity.value = cfg.tailOpacity * fade * smooth((length - 0.25) / 1.2);
+      tailMaterial.uniforms.uOpacity.value = cfg.tailOpacity * fade * smooth((length - 0.25) / 1.2) * light('tail');
       tailMaterial.uniforms.uTime.value = t;
     }
 

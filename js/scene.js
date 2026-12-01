@@ -109,7 +109,6 @@ export function createStarlightScene(container, onPhotoClick) {
   // 3. 36000 颗碎钻：成树时是枝梢霜晶和螺旋光带，也负责星环/银河/星云等形态
   const shapes = buildTreeSandPositions(TREE_COUNT, sampleFoliage);
   const curPos = new Float32Array(shapes.tree);
-  let targetPos = shapes.tree;
   const treeGeo = new THREE.BufferGeometry();
   treeGeo.setAttribute('position', new THREE.BufferAttribute(curPos, 3));
   treeGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TREE_COUNT * 3), 3));
@@ -256,7 +255,8 @@ export function createStarlightScene(container, onPhotoClick) {
 
   // 主题、形态与开场导演状态机
   let activeTheme = 'silver', activeShape = 'tree', introTime = 0, introLandedBurst = false;
-  let introFrame = sampleIntro(0), arrivalBurst = false;
+  const introTiming = introBoundaries();
+  let introFrame = sampleIntro(0, INTRO_CONFIG, introTiming), arrivalBurst = false;
   let treeSpin = 0;
   let ringBlend = 0;
   let nebulaBlend = 0;
@@ -278,7 +278,7 @@ export function createStarlightScene(container, onPhotoClick) {
     treeSpin = 0;
     introLandedBurst = false;
     arrivalBurst = false;
-    introFrame = sampleIntro(0);
+    introFrame = sampleIntro(0, INTRO_CONFIG, introTiming);
     introCamera.reset(camera.aspect, camera.fov);
     cameraFollowInitialized = false;
     ctrl.rotX = ctrl.targetRotX = 0.02;
@@ -286,6 +286,7 @@ export function createStarlightScene(container, onPhotoClick) {
     ctrl.zoom = ctrl.targetZoom = 30.2;
     root.rotation.set(0, 0, 0);
     curPos.set(shapes.tree);
+    treeGeo.attributes.position.needsUpdate = true;
     treeMat.uniforms.uPresence.value = 0;
     treeMat.uniforms.uGrow.value = 0;
     treeMat.uniforms.uSweep.value = 0;
@@ -298,7 +299,7 @@ export function createStarlightScene(container, onPhotoClick) {
     fallingStar.reset();
     aurora.reset();
     photoGroup.children.forEach((cg) => cg.scale.setScalar(0.001));
-    activeShape = 'tree'; targetPos = shapes.tree; ringBlend = 0; nebulaBlend = 0; galaxyBlend = 0;
+    activeShape = 'tree'; ringBlend = 0; nebulaBlend = 0; galaxyBlend = 0;
     SHAPE_UNIFORMS.uNebulaRelease.value=0; nebulaBurstTransition=false;
     shapeFrom.set(0,0,0);shapeTo.set(0,0,0);shapeElapsed=SHAPE_TRANSITION.duration;
     treeMat.uniforms.uRingBlend.value=0;treeMat.uniforms.uNebulaBlend.value=0;orbitTrails.visible=false;
@@ -362,7 +363,6 @@ export function createStarlightScene(container, onPhotoClick) {
     shapeTo.set(key === 'ring' ? 1 : 0,key === 'nebula' ? 1 : 0,key === 'galaxy' ? 1 : 0);
     shapeElapsed=0;
     activeShape = key;
-    targetPos = shapes.tree;
     const isTree = key === 'tree';
     ribbon1.visible = ringBlend+nebulaBlend+galaxyBlend<SHAPE_RIBBON.dissolveEnd;
     ribbon2.visible = isTree && TREE_STYLE.auxiliaryRibbonOpacity > 0;
@@ -429,7 +429,7 @@ export function createStarlightScene(container, onPhotoClick) {
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     introTime += dt;
-    introFrame = sampleIntro(introTime);
+    introFrame = sampleIntro(introTime, INTRO_CONFIG, introTiming);
     greetingTitle.update(introTime, introFrame.boundaries.crowned);
     shapeElapsed=Math.min(SHAPE_TRANSITION.duration,shapeElapsed+dt);
     const linearProgress=shapeElapsed/SHAPE_TRANSITION.duration;
@@ -444,7 +444,7 @@ export function createStarlightScene(container, onPhotoClick) {
     ribbonMat1.uniforms.uNebulaBlend.value=nebulaBlend;
     orbitTrailMaterial.uniforms.uTime.value=elapsed;orbitTrailMaterial.uniforms.uPresence.value=ringBlend;
     orbitTrails.visible=ringBlend>0.002;
-    document.documentElement.dataset.introPhase = introFrame.phase;
+    if (document.documentElement.dataset.introPhase !== introFrame.phase) document.documentElement.dataset.introPhase = introFrame.phase;
 
     treeMat.uniforms.uTime.value = elapsed;
     treeMat.uniforms.uBeat.value = ctrl.beat;
@@ -564,10 +564,7 @@ export function createStarlightScene(container, onPhotoClick) {
     polaris.group.position.y=(TREE_BASE_Y+TREE_HEIGHT+0.52)*(1-ringBlend-nebulaBlend-galaxyBlend)+RING_STYLE.centerY*ringBlend+NEBULA_STYLE.centerY*nebulaBlend+GALAXY_STYLE.centerY*galaxyBlend;
     polaris.group.visible=completeShape||ringBlend+nebulaBlend>0.002;
 
-    const posArr = treeGeo.attributes.position.array;
     const speed = Math.min(1, dt * 3.6);
-    for (let i = 0; i < posArr.length; i++) posArr[i] += (targetPos[i] - posArr[i]) * speed;
-    treeGeo.attributes.position.needsUpdate = true;
 
     const targetPhotoScale = activeShape === 'tree' ? 1.0 : 2.15;
     photoGroup.children.forEach((cg, idx) => {
@@ -592,7 +589,22 @@ export function createStarlightScene(container, onPhotoClick) {
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     composer.render();
   }
-  animate();
+  const startAnimation = () => {
+    const hidden = [];
+    scene.traverse(object => { if (!object.visible) { hidden.push(object); object.visible = true; } });
+    renderer.setRenderTarget(composer.renderTarget1);
+    try { renderer.render(scene, camera); }
+    finally {
+      for (const object of hidden) object.visible = false;
+      renderer.setRenderTarget(null);
+    }
+    clock.start();
+    animate();
+  };
+  renderer.setRenderTarget(composer.renderTarget1);
+  const programsReady = renderer.compileAsync(scene, camera);
+  renderer.setRenderTarget(null);
+  programsReady.then(startAnimation, startAnimation);
 
   return {
     get isIntroActive() { return introFrame.active; },
