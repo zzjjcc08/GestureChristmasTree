@@ -138,6 +138,16 @@ export const ORBIT_CAMERA = {
   groundClearance: 0.6, groundBlend: 0.45,
 };
 
+export const GESTURE_CONTROL = {
+  maxFps: 24, stableMs: 180, closePhotoMs: 300, actionCooldownMs: 1100,
+  pinchCooldownMs: 750, resumeGraceMs: 450, handLossMs: 250,
+  smoothingSeconds: 0.075, moveDeadzone: 0.006, reacquireDistance: 0.22,
+  yawGain: 5.2, pitchGain: 2.8, maxYawSpeed: 2.2, maxPitchSpeed: 1.2,
+  zoomHoldMs: 220, zoomMinDistance: 0.1, zoomGain: 24, maxZoomSpeed: 16,
+  zoomDeadzone: 0.008, swipeWindowMs: 360, swipeDistance: 0.14,
+  swipeVerticalTolerance: 0.16, swipeCooldownMs: 1800,
+};
+
 export const AURORA = {
   radius: 110, layers: 6, baseHeight: 12, layerRise: 13, height: 64,
   floorHeight: 1, floorFeather: 10,
@@ -181,11 +191,11 @@ export const SHAPE_RIBBON = {
 export const NEBULA_STYLE = {
   seed: 20261201, centerY: 4.8, radius: [4.9, 30], heightScale: 0.5, floorY: -3.8,
   drift: 0.16, orbitSpeed: 0.025, cameraDistance: 14.5,
-  armFraction: 0.72, arms: 3, winding: 0.19, armSpread: 0.4,
+  armFraction: 0.76, arms: 3, winding: 0.19, armSpread: 0.4,
   armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 5.6,
   armTipElevations: [0.56, -0.5, 0.05],
   armTipLength: 4.5, armTipFade: [0.15, 2.2],
-  pointScale: 1.28, dustGain: 1.16,
+  pointScale: 1.38, dustGain: 1.42, dustSize: 1.12, dustWidth: 1.18,
   ornamentNearFade: [1.2, 3],
   needleOpacity: 0.11, pointOpacity: 0.88, sandOpacity: 0.73, ribbonOpacity: 0.65,
 };

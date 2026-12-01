@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Two-hand camera controls and nebula contrast · 2026-12-01
+
+Reviewed the official [MediaPipe HandLandmarker web implementation](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/tasks/web/vision/hand_landmarker/hand_landmarker.ts) (Apache-2.0) for VIDEO mode, detectForVideo and numHands; this project retains its already bundled MediaPipe runtime/model. Also compared [TensorFlow.js hand-pose-detection](https://github.com/tensorflow/tfjs-models/tree/master/hand-pose-detection) (Apache-2.0); it was not added. The official [Three.js custom-attribute particles](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_custom_attributes_particles.html) (MIT) informs per-particle sizing and color. Gesture classification, temporal arbitration, camera mapping and nebula tuning are project-authored; no external gesture or effect code was copied and no dependency was added.
+
 ## Frame-work reduction and softer nebula ends · 2026-12-01
 
 GitHub references: the official Three.js [WebGLRenderer](https://github.com/mrdoob/three.js/blob/dev/src/renderers/WebGLRenderer.js) and [custom-attribute particle example](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_custom_attributes_particles.html), both MIT. The repository's bundled Three.js r160 implementation was also checked for compileAsync and its material traversal behavior. Shader warmup, static versus dynamic buffer handling and GPU particle attributes inform this optimization. Snow motion uses a project-authored factorization of the existing sinusoidal CPU update, preserving its accumulated per-frame movement. The softer nebula tip envelope references the already documented threejs-galaxy-shader conceptually; no external source was copied and no dependency was added.

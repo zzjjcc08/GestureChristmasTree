@@ -4,12 +4,12 @@ import { RING_GLSL } from './ring-motion.js';
 
 const literal = value => Number(value).toFixed(8);
 // Shared by the existing shape materials. Retain the path on interrupted reversals.
-export const SHAPE_UNIFORMS = { uNebulaRelease: { value: 0 } };
+export const SHAPE_UNIFORMS = { uNebulaRelease: { value: 0 }, uOrbitTime: { value: 0 } };
 
 export const SHAPE_GLSL = `
   ${RING_GLSL}
   uniform float uRingBlend, uNebulaBlend, uGalaxyBlend, uTime;
-  uniform float uNebulaRelease;
+  uniform float uNebulaRelease, uOrbitTime;
   float nebulaTipFade(vec3 target) {
     if (uNebulaBlend == 0.0) return 1.0;
     return mix(1.0, smoothstep(${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[0])}, ${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[1])}, length(target.xz)), uNebulaBlend);
@@ -62,9 +62,9 @@ export const SHAPE_GLSL = `
   vec3 morphShape(vec3 tree, vec3 ring, vec3 nebula, vec3 galaxy, float height) {
     if (uRingBlend + uNebulaBlend + uGalaxyBlend == 0.0) return tree;
     vec3 ringPoint = ring, nebulaPoint = nebula, galaxyPoint = galaxy;
-    if (uRingBlend > 0.0) ringPoint = orbitRing(ring, uTime);
-    if (uNebulaBlend > 0.0) nebulaPoint = orbitNebula(nebula, uTime);
-    if (uGalaxyBlend > 0.0) galaxyPoint = orbitGalaxy(galaxy, uTime);
+    if (uRingBlend > 0.0) ringPoint = orbitRing(ring, uOrbitTime);
+    if (uNebulaBlend > 0.0) nebulaPoint = orbitNebula(nebula, uOrbitTime);
+    if (uGalaxyBlend > 0.0) galaxyPoint = orbitGalaxy(galaxy, uOrbitTime);
     return morphPlaced(tree, ringPoint, nebulaPoint, galaxyPoint, height);
   }
   float shapeBrightness(vec3 ring, float height) {
@@ -75,10 +75,10 @@ export const SHAPE_GLSL = `
     float inner = smoothstep(${literal(RING_STYLE.coreRadius + 0.4)}, ${literal(RING_STYLE.innerBand[0])}, radius)
       * (1.0 - smoothstep(${literal(RING_STYLE.innerBand[1] - RING_STYLE.innerFadeWidth)}, ${literal(RING_STYLE.innerBand[1] + RING_STYLE.innerFadeWidth)}, radius));
     vec3 normal = normalize(mat3(modelViewMatrix) * vec3(0.0, cos(${literal(RING_STYLE.tilt)}), sin(${literal(RING_STYLE.tilt)})));
-    vec3 view = normalize(-(modelViewMatrix * vec4(orbitRing(ring,uTime),1.0)).xyz);
+    vec3 view = normalize(-(modelViewMatrix * vec4(orbitRing(ring,uOrbitTime),1.0)).xyz);
     float facing = abs(dot(normal,view));
     float exposure = mix(${literal(RING_STYLE.edgeGain)},1.0,smoothstep(0.08,0.65,facing));
-    vec3 placed = orbitRing(ring,uTime);
+    vec3 placed = orbitRing(ring,uOrbitTime);
     float angle = atan(placed.z, placed.x);
     float clusters = 0.5 + 0.5 * sin(angle * 5.0 + radius * 1.8 - uTime * ${literal(RING_STYLE.clusterSpeed)});
     float diskGain = (1.0 - inner * ${literal(1 - RING_STYLE.innerBrightness)}) * exposure * ${literal(RING_STYLE.particleGain)}

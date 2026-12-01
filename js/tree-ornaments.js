@@ -48,9 +48,9 @@ export function createTreeOrnaments(root, form) {
         vec4 local = instanceMatrix * vec4(position * reveal * mix(1.0,${RING_STYLE.ornamentScale.toFixed(6)},uRingBlend), 1.0);
         float flatZ = -(aRing.y-${RING_STYLE.centerY.toFixed(8)})*sin(${RING_STYLE.tilt.toFixed(8)})+aRing.z*cos(${RING_STYLE.tilt.toFixed(8)});
         float radius = length(vec2(aRing.x,flatZ));
-        float orbitTime = uTime*pow(radius/aOrbitReference,${RING_STYLE.speedPower.toFixed(8)});
+        float orbitTime = uOrbitTime*pow(radius/aOrbitReference,${RING_STYLE.speedPower.toFixed(8)});
         float height = (instanceMatrix[3].y - (${TREE_BASE_Y.toFixed(6)})) / ${TREE_HEIGHT.toFixed(6)};
-        vec3 center = morphPlaced(instanceMatrix[3].xyz, orbitRing(aRing,orbitTime), orbitNebula(aNebula,uTime), orbitGalaxy(aGalaxy,uTime), height);
+        vec3 center = morphPlaced(instanceMatrix[3].xyz, orbitRing(aRing,orbitTime), orbitNebula(aNebula,uOrbitTime), orbitGalaxy(aGalaxy,uOrbitTime), height);
         local.xyz += center - instanceMatrix[3].xyz;
         float viewDistance = length((modelViewMatrix * vec4(center, 1.0)).xyz);
         vVisible *= mix(1.0, smoothstep(${NEBULA_STYLE.ornamentNearFade[0].toFixed(6)}, ${NEBULA_STYLE.ornamentNearFade[1].toFixed(6)}, viewDistance), uNebulaBlend);

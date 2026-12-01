@@ -19,6 +19,7 @@ function showToast(msg) {
 let currentPhotoIdx = -1;
 let photoOpen = false;
 let photoAnimTimer = null;
+let gestureActive = false, autoSpinBeforeGesture = true;
 
 const app = createStarlightScene(container, (idx) => openPolaroid(idx));
 
@@ -50,11 +51,11 @@ $('clearPhotosBtn').addEventListener('click', async () => {
 // 1. 鼠标/触控拖拽旋转与滚轮缩放
 let dragging = false, moved = false, lastX = 0, lastY = 0;
 container.addEventListener('pointerdown', (e) => {
-  if (app.isIntroActive) return;
+  if (app.isIntroActive || gestureActive) return;
   dragging = true; moved = false; lastX = e.clientX; lastY = e.clientY;
 });
 window.addEventListener('pointermove', (e) => {
-  if (!dragging || app.isIntroActive) return;
+  if (!dragging || app.isIntroActive || gestureActive) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY;
   if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
   app.ctrl.targetRotY += dx * 0.0065;
@@ -67,7 +68,7 @@ window.addEventListener('pointerup', (e) => {
 });
 container.addEventListener('wheel', (e) => {
   e.preventDefault();
-  if (app.isIntroActive) return;
+  if (app.isIntroActive || gestureActive) return;
   app.ctrl.targetZoom = Math.max(ORBIT_CAMERA.minZoom, Math.min(ORBIT_CAMERA.maxZoom, app.ctrl.targetZoom + e.deltaY * 0.016));
 }, { passive: false });
 
@@ -503,10 +504,30 @@ createGestureController({
   handlers: {
     isPhotoOpen: () => photoOpen,
     isTypingPaused: () => app.isIntroActive || polaroidCard.classList.contains('flipped') || !wishModal.hidden,
-    onPalmSteer: (delta) => { app.ctrl.targetRotY += delta; },
+    onActiveChange: (active) => {
+      if (active === gestureActive) return;
+      if (active) {
+        autoSpinBeforeGesture = app.ctrl.autoSpin;
+        app.ctrl.autoSpin = false;
+        app.ctrl.targetRotY = app.ctrl.rotY;
+        app.ctrl.targetRotX = app.ctrl.rotX;
+        app.ctrl.targetZoom = app.ctrl.zoom;
+        dragging = false;
+      } else app.ctrl.autoSpin = autoSpinBeforeGesture;
+      gestureActive = active;
+      app.ctrl.gestureActive = active;
+    },
+    onPalmSteer: (yaw, pitch) => {
+      app.ctrl.targetRotY += yaw;
+      app.ctrl.targetRotX = Math.max(ORBIT_CAMERA.minPitch, Math.min(ORBIT_CAMERA.maxPitch, app.ctrl.targetRotX + pitch));
+    },
+    onZoom: (delta) => {
+      app.ctrl.targetZoom = Math.max(ORBIT_CAMERA.minZoom, Math.min(ORBIT_CAMERA.maxZoom, app.ctrl.targetZoom + delta));
+    },
     onPinchPhoto: nextSequentialPhoto,
     onClosePhoto: closePolaroid,
     onGatherTree: () => selectShape('tree', '星钻圣诞树'),
+    onRing: () => selectShape('ring', '璀璨星环'),
     onScatterNebula: () => selectShape('nebula', '散落星云'),
     onFirework: () => {
       app.spawnFirework();

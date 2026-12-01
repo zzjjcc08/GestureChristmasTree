@@ -228,6 +228,9 @@ html, body {
 }
 .cam-box video { display: block; width: 100%; height: 104px; object-fit: cover; transform: scaleX(-1); }
 .cam-tag { padding: 5px 8px; font-size: 11px; color: var(--accent); text-align: center; background: rgba(6, 12, 24, 0.85); }
+.gesture-help { color: var(--text-sub); font-size: 11px; line-height: 1.65; padding: 6px 4px; }
+.gesture-help summary { color: var(--accent); cursor: pointer; }
+.gesture-help p { margin: 7px 0 0; }
 
 /* 模态与许愿卡片 */
 .modal-mask {

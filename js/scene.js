@@ -390,7 +390,7 @@ export function createStarlightScene(container, onPhotoClick) {
 
   const ctrl = {
     rotY: 0, rotX: 0.02, targetRotY: 0, targetRotX: 0.02,
-    zoom: 30.2, targetZoom: 30.2, autoSpin: true,
+    zoom: 30.2, targetZoom: 30.2, autoSpin: true, gestureActive: false,
     beat: 0, bass: 0, mid: 0, treble: 0,
   };
   setTheme('silver');
@@ -428,6 +428,7 @@ export function createStarlightScene(container, onPhotoClick) {
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
+    if (!ctrl.gestureActive) SHAPE_UNIFORMS.uOrbitTime.value += dt;
     introTime += dt;
     introFrame = sampleIntro(introTime, INTRO_CONFIG, introTiming);
     greetingTitle.update(introTime, introFrame.boundaries.crowned);
@@ -442,7 +443,7 @@ export function createStarlightScene(container, onPhotoClick) {
     treeMat.uniforms.uGalaxyBlend.value=galaxyBlend;
     ribbonMat1.uniforms.uRingBlend.value=ringBlend;
     ribbonMat1.uniforms.uNebulaBlend.value=nebulaBlend;
-    orbitTrailMaterial.uniforms.uTime.value=elapsed;orbitTrailMaterial.uniforms.uPresence.value=ringBlend;
+    orbitTrailMaterial.uniforms.uTime.value=SHAPE_UNIFORMS.uOrbitTime.value;orbitTrailMaterial.uniforms.uPresence.value=ringBlend;
     orbitTrails.visible=ringBlend>0.002;
     if (document.documentElement.dataset.introPhase !== introFrame.phase) document.documentElement.dataset.introPhase = introFrame.phase;
 
@@ -507,7 +508,7 @@ export function createStarlightScene(container, onPhotoClick) {
       pixelScale:renderer.domElement.height/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2))});
 
     // 缓缓优雅自转
-    if (ctrl.autoSpin && introTime >= introFrame.boundaries.rise) treeSpin += dt * (introFrame.active ? 0.08 : 0.16);
+    if (ctrl.autoSpin && !ctrl.gestureActive && introTime >= introFrame.boundaries.rise) treeSpin += dt * (introFrame.active ? 0.08 : 0.16);
     ctrl.rotY += (ctrl.targetRotY - ctrl.rotY) * 0.08;
     ctrl.targetRotX = THREE.MathUtils.clamp(ctrl.targetRotX, ORBIT_CAMERA.minPitch, ORBIT_CAMERA.maxPitch);
     ctrl.targetZoom = THREE.MathUtils.clamp(ctrl.targetZoom, ORBIT_CAMERA.minZoom, ORBIT_CAMERA.maxZoom);
@@ -515,7 +516,7 @@ export function createStarlightScene(container, onPhotoClick) {
     ctrl.zoom += (ctrl.targetZoom - ctrl.zoom) * 0.08;
     // Tree spin is independent of the user's observation direction.
     root.rotation.set(introTime < introFrame.boundaries.rise ? 0 : 0.02 * Math.min(1, grow * 4), treeSpin, 0);
-    seaPoints.rotation.y = elapsed * 0.045;
+    seaPoints.rotation.y = SHAPE_UNIFORMS.uOrbitTime.value * 0.045;
     if (introFrame.active) {
       const followFrame = introCamera.update(introFrame, camera.aspect, camera.fov);
       camera.position.fromArray(followFrame.cameraPosition);

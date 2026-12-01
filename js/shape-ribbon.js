@@ -101,9 +101,9 @@ export function createShapeRibbon(root) {
     dustAttributes.aRing.push(Math.cos(angle)*radius, RING_STYLE.centerY + ringHeight*Math.cos(RING_STYLE.tilt)-flatZ*Math.sin(RING_STYLE.tilt), ringHeight*Math.sin(RING_STYLE.tilt)+flatZ*Math.cos(RING_STYLE.tilt));
     const nebula = ribbonTarget(progress,'nebula',arm);
     const tipTaper = nebulaArmWidth(Math.hypot(nebula.x,nebula.z));
-    nebula.x += offset.x * settings.armWidth * spread * 4.2 * tipTaper;
+    nebula.x += offset.x * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth;
     nebula.y += offset.y * settings.armDepth * spread * 3.6 * tipTaper;
-    nebula.z += offset.z * settings.armWidth * spread * 4.2 * tipTaper;
+    nebula.z += offset.z * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth;
     dustAttributes.aNebula.push(...nebula.toArray());
     dustAttributes.aGalaxy.push(...ribbonTarget(progress,'galaxy',arm).addScaledVector(offset, settings.armWidth * spread).toArray());
     dustAttributes.aProgress.push(progress);
@@ -131,6 +131,7 @@ export function createShapeRibbon(root) {
         gl_Position = projectionMatrix * view;
         float flicker = 0.76+0.24*sin(uTime*(0.6+aSeed)+aSeed*61.0);
         float size = mix(${settings.pointSize[0].toFixed(6)},${settings.pointSize[1].toFixed(6)},aSeed*aSeed);
+        size *= mix(1.0,${NEBULA_STYLE.dustSize.toFixed(6)},uNebulaBlend);
         gl_PointSize = clamp(size*uScale/max(0.5,-view.z)*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend),1.0,${settings.maxPixels.toFixed(6)}*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend));
         float proximity = smoothstep(${settings.nearFade[0].toFixed(6)},${settings.nearFade[1].toFixed(6)},-view.z);
         float reveal = smoothstep(aProgress-0.015,aProgress+0.015,uHead);
@@ -140,7 +141,8 @@ export function createShapeRibbon(root) {
         float layerGain = weights.x + weights.y*${settings.ringDustGain.toFixed(6)}*ringFacing + weights.z*${NEBULA_STYLE.dustGain.toFixed(6)} + weights.w*0.8;
         float glint = pow(max(0.0,sin(uTime*1.6+aSeed*85.0)),18.0)*step(${(1-settings.glintFraction).toFixed(6)},aSeed);
         vAlpha = dustPresence*layerGain*${settings.dustOpacity.toFixed(6)}*flicker*proximity*reveal*nebulaTipFade(aNebula);
-        vColor = aColor * (1.05 + ${settings.glintGain.toFixed(6)} * glint);
+        vec3 nebulaColor = mix(aColor, mix(vec3(0.34,0.53,0.95),vec3(0.62,0.42,0.85),aSeed),0.24);
+        vColor = mix(aColor,nebulaColor,uNebulaBlend) * (1.05 + ${settings.glintGain.toFixed(6)} * glint);
       }`,
     fragmentShader: `varying vec3 vColor; varying float vAlpha;
       void main(){vec2 offset=gl_PointCoord-0.5;float radius=dot(offset,offset);
