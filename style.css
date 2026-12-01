@@ -1,3 +1,18 @@
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./assets/fonts/CormorantGaramond-Regular.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("./assets/fonts/CormorantGaramond-Italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   --bg-top: #030714;
   --bg-mid: #08152e;
@@ -29,29 +44,61 @@ html, body {
 #canvas-container { position: fixed; inset: 0; z-index: 1; cursor: grab; }
 #canvas-container:active { cursor: grabbing; }
 
-/* 顶部居中 B款大师长尾飘逸体 · 轻弧环星 */
+/* Title parameters: spacing, color and size are independent of scene exposure. */
 .top-header {
+  --heading-ivory: #f0e9dc;
+  --heading-champagne: #d9c5a1;
+  --heading-size: clamp(34px, 4.1vw, 58px);
   position: fixed;
-  top: 4px;
+  top: calc(env(safe-area-inset-top, 0px) + clamp(16px, 2.7vh, 30px));
   left: 0;
   right: 0;
   z-index: 10;
   display: flex;
   justify-content: center;
   pointer-events: none;
-  transition: opacity .35s ease;
+  transition: opacity 1.8s ease, transform 1.8s cubic-bezier(.2, .7, .3, 1);
 }
-.arc-title-svg {
-  width: min(86vw, 560px);
-  height: auto;
-  overflow: visible;
-  filter: drop-shadow(0 0 14px var(--title-glow));
-}
-.arc-title-text {
-  font-family: "Zapfino", "Snell Roundhand", "Apple Chancery", cursive;
-  font-size: 33px;
+.christmas-title {
+  display: flex;
+  align-items: baseline;
+  gap: .24em;
+  margin: 0;
+  padding-left: .055em;
+  color: var(--heading-ivory);
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-size: var(--heading-size);
+  font-style: normal;
   font-weight: 400;
-  letter-spacing: 0.02em;
+  font-synthesis: none;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .38);
+  animation: title-arrive 1.8s cubic-bezier(.2, .7, .3, 1) both;
+}
+.title-merry {
+  color: var(--heading-champagne);
+  font-size: .67em;
+  font-style: italic;
+  letter-spacing: .015em;
+}
+.title-christmas { letter-spacing: .055em; }
+@keyframes title-arrive {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 600px) {
+  .top-header {
+    --heading-size: clamp(29px, 7.6vw, 42px);
+    top: calc(env(safe-area-inset-top, 0px) + 60px);
+  }
+}
+@media (max-height: 500px) and (min-width: 601px) {
+  .top-header { --heading-size: 34px; top: calc(env(safe-area-inset-top, 0px) + 10px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-title { animation: none; }
+  .top-header { transition: none; }
 }
 .sub-title {
   position: fixed;
@@ -390,3 +437,7 @@ html[data-intro-phase="emerge"] .bottom-bar,
 html[data-intro-phase="fall"] .bottom-bar,
 html[data-intro-phase="landing"] .bottom-bar { opacity: 0.25; }
 .bottom-bar { transition: opacity 1.2s ease; }
+
+html[data-intro-phase="emerge"] .top-header,
+html[data-intro-phase="fall"] .top-header,
+html[data-intro-phase="landing"] .top-header { transform: translateY(6px); }

@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Cormorant Garamond title typography · 2026-12-01
+
+Local Latin regular and italic WOFF2 fonts are served from `assets/fonts/`. Source: [Google Fonts Cormorant Garamond](https://github.com/google/fonts/tree/main/ofl/cormorantgaramond), distributed through Google Fonts. Licensed under the SIL Open Font License 1.1; the full license and copyright are included in `assets/fonts/OFL.txt`. The title uses HTML text and CSS; no image or animation dependency is included.
+
 ## Spatial nebula burst and ring globe lighting · 2026-12-01
 
 Conceptual references: [threejs-galaxy-shader](https://github.com/AmitDigga/threejs-galaxy-shader) (MIT), [SaturnWebGL](https://github.com/adelmassimo/SaturnWebGL) (MIT), [three-nebula](https://github.com/creativelifeform/three-nebula) (MIT, repository license checked via GitHub API), and the official Three.js custom-attribute particles example (MIT). These inform arm distributions, orbital motion and the radial-release/deceleration model. The shared release path, ambient-height redistribution, globe rim/directional lighting and moving ring clusters are project implementations. No code was copied from these repositories and no library was installed. Earlier notices concerning the separately supplied HTML still apply.

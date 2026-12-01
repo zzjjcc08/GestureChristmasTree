@@ -1,3 +1,10 @@
+## 2026-12-01 · Cinematic text title
+
+- Replaced the curved SVG heading with a semantic HTML h1 and local Cormorant Garamond regular/italic fonts (SIL OFL 1.1).
+- Smaller champagne italic Merry accompanies an ivory Christmas; large title glow is removed. Existing intro visibility phases are preserved with a 1.8-second fade and a six-pixel rise. Reduced-motion preference disables title motion.
+- Title controls in style.css: --heading-ivory, --heading-champagne, --heading-size, .title-merry, .title-christmas, and mobile/landscape media queries. Font preloads are in index.html. Removed obsolete SVG-gradient theme hook from js/scene.js.
+- Checked local font loading, title bounds and menu separation at 1600x900, 390x844, 320x640 and 844x390 in headless Edge; no runtime exceptions. These checks do not establish real-phone performance.
+
 ## 2026-12-01 · 星云中心留白
 
 三条星云旋臂不再贴到中心主星：内端半径由 0.65 调整为 3.2，尖端仍保持近乎完全向心，主星周围形成清晰留白圈；远端继续恢复银河的高度起伏和宽度。星尘、轻纱与散星层保持不变。

@@ -319,8 +319,6 @@ export function createStarlightScene(container, onPhotoClick) {
     document.documentElement.style.setProperty('--bg-bot', th.bgBot);
     document.documentElement.style.setProperty('--accent', th.accent);
     document.documentElement.style.setProperty('--title-glow', th.titleGlow);
-    const arcStop = document.getElementById('arcStopMid');
-    if (arcStop) arcStop.setAttribute('stop-color', th.accent);
     scene.background.set(th.sceneBg);
     aurora.setTheme(th);
     scene.fog.color.set(th.sceneBg);
