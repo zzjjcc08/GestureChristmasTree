@@ -1,8 +1,8 @@
 // Adapted from the user-supplied christmas-tree.html overlay (renderLine/draw).
 // Its custom-code license is unidentified; see THIRD_PARTY_NOTICES.md.
 export const TITLE_STYLE = {
-  text: 'Merry Christmas', color: '#fff6e8', glow: '#e7b868',
-  delayAfterCrown: 1.532, duration: 2.268,
+  text: 'Merry Christmas', color: '#e2e5e9', glow: 'rgba(174, 195, 220, 0.32)',
+  delayAfterCrown: 1.532, duration: 3.2,
 };
 const easeInOut = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const stack = (family) => `"${family}", "LongCang", "STKaiti", "KaiTi", cursive`;
@@ -70,8 +70,8 @@ class ReferenceTitle {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const rg = ctx.createRadialGradient(px, py, 0, px, py, r);
-        rg.addColorStop(0, 'rgba(255,255,255,0.9)');
-        rg.addColorStop(0.3, 'rgba(255,236,200,0.45)');
+        rg.addColorStop(0, 'rgba(242,247,255,0.78)');
+        rg.addColorStop(0.3, 'rgba(190,211,235,0.24)');
         rg.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = rg;
         ctx.fillRect(px - r, py - r, r * 2, r * 2);
@@ -86,17 +86,19 @@ export function createGreetingTitle() {
   const canvas = host.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   const overlay = new ReferenceTitle();
-  let ready = false, dirty = true, lastRaw = -1;
+  let ready = false, dirty = true, lastRaw = -1, revealStart = null, previousTime = -1;
   document.fonts.load('64px Tangerine').then(() => {
     ready = document.fonts.check('64px Tangerine');
     if (ready) { host.classList.add('title-ready'); dirty = true; }
   }).catch(() => { host.classList.add('title-font-failed'); });
   const observer = new ResizeObserver(() => { dirty = true; });
   observer.observe(host);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   return { update(time, crowned) {
     if (!ready) return;
-    const start = crowned + TITLE_STYLE.delayAfterCrown;
+    if (time < previousTime) { revealStart = null; dirty = true; }
+    previousTime = time;
+    if (revealStart === null) { revealStart = Math.max(time, crowned + TITLE_STYLE.delayAfterCrown); dirty = true; }
+    const start = revealStart;
     const raw = Math.max(0, Math.min(1, (time - start) / TITLE_STYLE.duration));
     if (!dirty && raw === lastRaw) return;
     if (dirty) {
@@ -112,7 +114,7 @@ export function createGreetingTitle() {
       dirty = false;
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    overlay.draw(ctx, reduced.matches && raw > 0 ? start+TITLE_STYLE.duration : time);
+    overlay.draw(ctx, time);
     lastRaw = raw;
   } };
 }

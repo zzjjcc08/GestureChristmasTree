@@ -55,7 +55,7 @@ html, body {
   width: min(90vw, 560px);
   height: calc(var(--heading-size) * 2.1);
   margin: 0;
-  color: #fff6e8;
+  color: #e2e5e9;
   font-family: "Tangerine", "KaiTi", cursive;
   font-size: var(--heading-size);
   font-weight: 400;

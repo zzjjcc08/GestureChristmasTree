@@ -1,5 +1,11 @@
 ## 2026-12-01 · Cinematic text title
 
+## 2026-12-01 · Fix greeting reveal and refine ink color
+
+- Removed the reduced-motion shortcut that displayed the complete title in a single frame; the user explicitly requested the writing animation. Writing now lasts 3.2 seconds and always starts from zero even when the font loads late. Replay resets both the reveal start and its drawing buffers.
+- Changed ink to pearl white (#e2e5e9), reduced the cool glow, and softened the moving glint. Top placement stays unchanged. Parameters remain in js/greeting-title.js TITLE_STYLE.
+- Checked progressive reveal with reduced motion enabled, late font readiness, integrated replay, title bounds and menu clearance in desktop, portrait, small portrait and landscape layouts.
+
 ## 2026-12-01 · Supplied Tangerine title and handwriting animation
 
 - Supersedes the Cormorant heading below. Extracts the original embedded Tangerine font from the supplied christmas-tree.html and copies renderLine/Overlay.draw, including the soft left-to-right reveal and ink-following glint.
