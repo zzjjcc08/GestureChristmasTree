@@ -1,5 +1,7 @@
 ## 2026-12-03 · Mobile framing, fine snow, spatial arms and stable sky motion
 
+- Publishes the static directory through the official GitHub Pages artifact workflow. The previous legacy job failed before checkout while pulling its unneeded Jekyll Docker image from GHCR; the static workflow removes that dependency and pins reviewed official action revisions.
+
 - Revision `mobile-space-sky-20261203a`: adds a shared mobile viewport profile, portrait tree dolly blended through the intro, smaller/dimmer tree and veil points, reduced white mixing, and smaller landscape snow caps. Recomputes on rotation; desktop profile remains unchanged.
 - Makes the middle nebula arm visibly nonplanar with a shared vertical arc and upward sweep. Keeps 120-degree spacing, equal vertical intervals, smooth middle/tails and central clearance; upper outer arm descends and lower outer arm rises.
 - Separates meteor physics from the main star's retimed intro clock; uses raw audio seconds, preserves pause/replay and finite crown cues, and compensates camera translation like a far sky background. Opening tails alone gain 14%.

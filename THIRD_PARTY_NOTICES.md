@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Static Pages publishing · 2026-12-03
+
+Uses the official GitHub [static site workflow](https://github.com/actions/starter-workflows/blob/main/pages/static.yml) pattern with [checkout](https://github.com/actions/checkout), [configure-pages](https://github.com/actions/configure-pages), [upload-pages-artifact](https://github.com/actions/upload-pages-artifact) and [deploy-pages](https://github.com/actions/deploy-pages), all MIT and executed only in CI. References are pinned to reviewed release commits. This replaces the legacy Jekyll Docker build after a registry download failure; no browser dependency is added.
+
 
 ## Mobile particle framing and distant sky stability · 2026-12-03
 
