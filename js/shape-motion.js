@@ -12,7 +12,7 @@ export const SHAPE_GLSL = `
   uniform float uNebulaRelease, uOrbitTime;
   float nebulaTipFade(vec3 target) {
     if (uNebulaBlend == 0.0) return 1.0;
-    return mix(1.0, smoothstep(${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[0])}, ${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[1])}, length(target.xz)), uNebulaBlend);
+    return mix(1.0, smoothstep(${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[0])}, ${literal(NEBULA_STYLE.armInnerRadius + NEBULA_STYLE.armTipFade[1])}, length(target - vec3(0.0,${literal(NEBULA_STYLE.centerY)},0.0))), uNebulaBlend);
   }
   vec4 shapeWeights(float height) {
     float away = clamp(uRingBlend + uNebulaBlend + uGalaxyBlend, 0.0, 1.0);
@@ -102,19 +102,29 @@ export function nebulaArmTaper(radius) {
 
 export function nebulaArmWidth(radius) {
   const unit = Math.max(0, Math.min(1, (radius - NEBULA_STYLE.armInnerRadius) / NEBULA_STYLE.armTipLength));
-  return Math.sqrt(unit) * (0.6 + 0.4 * unit);
+  return unit * (0.65 + 0.35 * unit);
 }
 
 // Every arm points toward the same star in 3D while stopping short of it.
 // The inner gap keeps the central star readable from every viewing direction.
 export function nebulaArmPoint(radius, arm, output = new Float32Array(3)) {
   const taper = nebulaArmTaper(radius);
-  const elevation = NEBULA_STYLE.armTipElevations[arm % NEBULA_STYLE.armTipElevations.length];
-  const angle = arm * Math.PI * 2 / NEBULA_STYLE.arms + NEBULA_STYLE.winding * (NEBULA_STYLE.armInnerRadius + (radius - NEBULA_STYLE.armInnerRadius) * nebulaArmTaper(radius));
-  output[0] = Math.cos(angle) * radius;
-  output[1] = NEBULA_STYLE.centerY + Math.tan(elevation) * radius * (1 - taper)
-    + Math.sin(angle * 0.75 + arm) * NEBULA_STYLE.armHeight * taper;
-  output[2] = Math.sin(angle) * radius;
+  const tipRadius = NEBULA_STYLE.armTipRadius;
+  const radial = radius + (tipRadius - NEBULA_STYLE.armInnerRadius) * (1 - taper);
+  const angle = arm * Math.PI * 2 / NEBULA_STYLE.arms + NEBULA_STYLE.armAngleOffset
+    + NEBULA_STYLE.winding * (NEBULA_STYLE.armInnerRadius + (radius - NEBULA_STYLE.armInnerRadius) * taper);
+  const level = 1 - 2 * arm / (NEBULA_STYLE.arms - 1);
+  const unit = Math.max(0, Math.min(1, (radius - NEBULA_STYLE.armInnerRadius) / (NEBULA_STYLE.radius[1] - NEBULA_STYLE.armInnerRadius)));
+  const curl = unit * unit * (3 - 2 * unit);
+  const height = NEBULA_STYLE.armTipHeight * radial / tipRadius * (1 - taper)
+    + (NEBULA_STYLE.armHeight - NEBULA_STYLE.armCurlDrop * curl * curl) * taper;
+  const bend = Math.sin(curl * Math.PI);
+  const wave = (bend * (NEBULA_STYLE.armCurlLift
+    + Math.sin((radius - NEBULA_STYLE.armInnerRadius) * 0.22) * NEBULA_STYLE.armHeightWave)
+    + NEBULA_STYLE.armVerticalSweep * curl) * taper;
+  output[0] = Math.cos(angle) * radial;
+  output[1] = NEBULA_STYLE.centerY + level * height + wave;
+  output[2] = Math.sin(angle) * radial;
   return output;
 }
 
@@ -140,11 +150,14 @@ export function buildNebulaTargets(positions, { seed = NEBULA_STYLE.seed, paired
       const armRadius = NEBULA_STYLE.armInnerRadius + Math.pow(random(),0.8) * (NEBULA_STYLE.radius[1] - NEBULA_STYLE.armInnerRadius);
       const center = nebulaArmPoint(armRadius, arm);
       const width = nebulaArmWidth(armRadius);
-      const angleScatter = (random()+random()-1) * NEBULA_STYLE.armSpread * width;
+      const outer = Math.max(0, Math.min(1, (armRadius - NEBULA_STYLE.armTaperRadius) / (NEBULA_STYLE.radius[1] - NEBULA_STYLE.armTaperRadius)));
+      const spread = 1 + outer * outer * (NEBULA_STYLE.armOuterSpread - 1);
+      const core = random() < NEBULA_STYLE.armCoreFraction ? 0.38 : spread;
+      const angleScatter = (random()+random()-1) * NEBULA_STYLE.armSpread * width * core;
       nextAngle = Math.atan2(center[2],center[0]) + angleScatter;
-      nextRadius = armRadius;
+      nextRadius = Math.hypot(center[0], center[2]);
       const armWidth = width * (0.75 + 0.25 * Math.sin(armRadius * 0.7 + arm) ** 2);
-      height = center[1] + (random()+random()-1) * NEBULA_STYLE.armThickness * armWidth;
+      height = center[1] + (random()+random()-1) * NEBULA_STYLE.armThickness * armWidth * Math.sqrt(core);
     }
     targets[offset] = Math.cos(nextAngle) * nextRadius;
     targets[offset + 1] = height;

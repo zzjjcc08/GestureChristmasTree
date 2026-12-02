@@ -85,6 +85,15 @@ export const VISUAL_CONFIG = {
   seaAlpha: 0.5, // 脚下星海整体亮度：1 为原版亮度，调低让树成为主角
 };
 
+export const MOBILE_VISUAL = {
+  shortEdge: 768, maxLongEdge: 1280,
+  portraitAspect: 0.72, portraitDistance: [1.35, 1.8],
+  portrait: { treeSize: 0.72, treeOpacity: 0.86, treeWhiteMix: 0.6,
+    snowSize: 0.65, snowOpacity: 0.8, snowWhiteMix: 0.45, snowMaxPixels: 6, snowNearMaxPixels: 8 },
+  landscape: { treeSize: 0.6, treeOpacity: 0.8, treeWhiteMix: 0.55,
+    snowSize: 0.5, snowOpacity: 0.72, snowWhiteMix: 0.4, snowMaxPixels: 4.5, snowNearMaxPixels: 6 },
+};
+
 // Seconds: fall → ground pause → pull back → spiral rise → crown handoff.
 export const INTRO_CONFIG = {
   emerge: 2.8,
@@ -138,14 +147,16 @@ export const INTRO_MUSIC = {
   startTime: 0, entryTime: INTRO_CONFIG.entry.start,
   cues: [
     { audio: 0, stage: 'start' },
-    { audio: 2.776, stage: 'entry' },
-    { audio: 6.795, stage: 'contact' },
+    { audio: 1.800, stage: 'entry' },
+    { audio: 7.727, stage: 'contact' },
+    { audio: 8.189, stage: 'vortexStart' },
+    { audio: 8.810, stage: 'vortexBuild' },
     { audio: 9.121, stage: 'rise' },
     { audio: 11.747, progress: 0.25 },
     { audio: 12.679, progress: 0.41 },
     { audio: 15.154, progress: 0.74 },
-    { audio: 16.698, stage: 'crowned' },
-    { audio: 18.498, stage: 'end' },
+    { audio: 17.620, stage: 'crowned' },
+    { audio: 19.420, stage: 'end' },
   ],
 };
 
@@ -160,7 +171,7 @@ export const GESTURE_CONTROL = {
   pinchCooldownMs: 750, resumeGraceMs: 450, handLossMs: 250,
   smoothingSeconds: 0.075, moveDeadzone: 0.006, reacquireDistance: 0.22,
   yawGain: 5.2, pitchGain: 2.8, maxYawSpeed: 2.2, maxPitchSpeed: 1.2,
-  zoomHoldMs: 220, zoomMinDistance: 0.1, zoomGain: 24, maxZoomSpeed: 16,
+  zoomHoldMs: 220, zoomEndHoldMs: 220, zoomMinDistance: 0.1, zoomGain: 24, maxZoomSpeed: 16,
   zoomDeadzone: 0.008, swipeWindowMs: 360, swipeDistance: 0.14,
   swipeVerticalTolerance: 0.16, swipeCooldownMs: 1800,
 };
@@ -175,7 +186,19 @@ export const AURORA = {
   ribbonDrift: 0.07, ribbonTilt: 12, overlapCompression: 0.6, layerSeparation: 0.38,
   folds: 75, fine: 220, decay: 3.5, rim: 0.2,
   atmosphere: 0.008,
+  lowCurtainAngle: 0, lowCurtainWidth: 1.1, lowCurtainHeight: 0.46, lowCurtainCorrection: 0.6,
   lowArcDepth: 0, lowArcAngle: 0.3, lowArcWidth: 0.65,
+};
+
+export const SKY_METEORS = {
+  radius: 103, count: 144, mobileCount: 88, ambientCount: 60, mobileAmbientCount: 38,
+  elevationBands: [[0.4, 0.58], [0.58, 0.88], [0.88, 1.24]],
+  elevationPattern: [0, 1, 0, 2, 0, 1, 0, 2, 0, 1], minimumElevation: 0.3, horizonFade: 0.05,
+  duration: [0.75, 1.3], tailSeconds: [0.18, 0.3],
+  speed: [34, 52], descent: [13, 22], width: [0.18, 0.3],
+  openingWindow: 0.6, crownWindow: 1, introWait: [0.3, 1.3], burstWait: [0.08, 0.55], opacity: 0.95,
+  goldFraction: 0.42, openingGoldFraction: 0.65, openingFraction: 0.65,
+  openingDepth: 6, openingSpread: [85, 38], openingTailScale: 1.14,
 };
 
 // 树身 = 枝叶（TREE_FOLIAGE）+ 挂在枝梢的霜晶碎钻 + 一条沿领航星轨迹的螺旋光带。
@@ -209,9 +232,10 @@ export const NEBULA_STYLE = {
   seed: 20261201, centerY: 4.8, radius: [4.9, 30], heightScale: 0.5, floorY: -3.8,
   drift: 0.16, orbitSpeed: 0.025, cameraDistance: 14.5,
   armFraction: 0.76, arms: 3, winding: 0.19, armSpread: 0.4,
-  armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 5.6,
-  armTipElevations: [0.56, -0.5, 0.05],
-  armTipLength: 4.5, armTipFade: [0.15, 2.2],
+  armInnerRadius: 3.2, armTaperRadius: 11, armThickness: 2.1, armHeight: 8,
+  armAngleOffset: 0.62, armTipRadius: 3.8, armTipHeight: 2.4,
+  armHeightWave: 0.25, armCurlDrop: 5.6, armCurlLift: 4.2, armVerticalSweep: 2.4,
+  armTipLength: 5.8, armTipFade: [0.15, 1.4], armOuterSpread: 1.85, armCoreFraction: 0.64,
   pointScale: 1.38, dustGain: 1.42, dustSize: 1.12, dustWidth: 1.18,
   ornamentNearFade: [1.2, 3],
   needleOpacity: 0.11, pointOpacity: 0.88, sandOpacity: 0.73, ribbonOpacity: 0.65,
@@ -245,6 +269,8 @@ export const REFERENCE_FX = {
   crownParticles: 9600, mobileCrownParticles: 3600, crownRadius: 20,
   crownThickness: 0.06,
   crownFireworkCount: 3, crownFireworkFade: 0.07,
+  crownFireworkAnchors: [[-0.56, 0.12], [0.56, 0.12], [0, 0.48]],
+  crownFireworkDepth: 42, crownFireworkPadding: 0.74,
   lineGain: 1, scale: 1.35, automaticDelay: 2.2, automaticInterval: 2.8,
   distributionRadius: [17, 24], heightRange: [0.85, 1.3], angleStep: 2.399963229728653, angleJitter: 0.3,
   colors: ['#ffcf7a', '#e8f0ff', '#ffd9a0', '#bff4ea', '#ffc4d6', '#fff0c8'],
@@ -280,9 +306,10 @@ export const INTRO_VISUAL = {
     depth: {
       nearFraction: 0.07,
       farZ: [-32, -8], middleZ: [-8, 14], nearZ: [14, 28],
-      farSize: [2.8, 5], middleSize: [4.5, 8.5], nearSize: [9, 16],
-      farOpacity: 0.6, middleOpacity: 1, nearOpacity: 0.62,
-      nearSpeed: 1.12, farSpeed: 0.7, nearMaxPixels: 34,
+      farSize: [2.5, 4.5], middleSize: [3.375, 6.375], nearSize: [5.85, 10.4],
+      farOpacity: 0.51, middleOpacity: 0.75, nearOpacity: 0.4,
+      nearSpeed: 1.12, farSpeed: 0.7, maxPixels: 14, nearMaxPixels: 20,
+      mobileWidth: 768, mobileMaxPixels: 10, mobileNearMaxPixels: 14,
       fadeStart: 0.8, fadeEnd: 3.5, softness: 0.55,
     },
   },

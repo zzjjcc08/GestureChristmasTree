@@ -17,13 +17,13 @@ export const TREE_SAND_VERT = `
   attribute float aHeight;
   attribute float aAccent;
   uniform float uPixelRatio;
+  uniform vec3 uParticleStyle;
   uniform float uGrow;
   uniform float uSweep;
   uniform float uPresence;
   uniform float uVortex;
   uniform float uTurn;
   uniform vec3 uGround;
-  uniform float uBeat;
   uniform float uSand;
   varying vec3 vColor;
   varying float vAlpha;
@@ -53,7 +53,7 @@ export const TREE_SAND_VERT = `
 
     float twinkle = 0.55 + 0.45 * sin(uTime * (1.3 + aAccent * 1.9) + aPhase);
     float glint = pow(max(0.0, sin(uTime * (1.8 + aAccent * 2.7) + aPhase * 1.7)), 12.0);
-    vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75 + uBeat * 0.3, 0.0, 1.25);
+    vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75, 0.0, 1.25);
     vFlash *= mix(1.0,${RING_STYLE.glintGain.toFixed(6)},uRingBlend);
     vColor = mix(vColor, vColor * vec3(0.68,0.82,1.0),uRingBlend);
     vColor *= mix(1.0,${RING_STYLE.particleLightGain.toFixed(6)},uRingBlend);
@@ -66,18 +66,20 @@ export const TREE_SAND_VERT = `
     float sand = mix(uSand, 1.0, clamp(aAccent * 0.6 + vFlash * 0.7, 0.0, 1.0));
     vAlpha = uPresence * sand * mix(0.12, 1.0, reveal) * clamp(0.56 + 0.42 * twinkle + vFlash * 0.35, 0.0, 0.98);
     vAlpha *= shapeBrightness(aRing, aHeight) * nebulaTipFade(aScatter);
+    vAlpha *= uParticleStyle.y;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float maxPx = aAccent > 0.7 ? 15.0 : 5.8;
     float baseSz = aSize * (0.94 + 0.36 * twinkle + vFlash * 0.38) * uPixelRatio;
     float nebulaSize = mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend);
     float maxNebulaPx = mix(maxPx,aAccent>0.7?11.0:7.0,uNebulaBlend);
-    gl_PointSize = uPresence > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z))*mix(1.0,${RING_STYLE.pointScale.toFixed(6)},uRingBlend)*nebulaSize,mix(1.35,0.65,uRingBlend),mix(maxNebulaPx, aAccent>0.7?6.0:3.5,uRingBlend)) : 0.0;
+    gl_PointSize = uPresence > 0.005 ? clamp(baseSz * (24.0 / max(1.0, -mvPos.z))*mix(1.0,${RING_STYLE.pointScale.toFixed(6)},uRingBlend)*nebulaSize,mix(1.35,0.65,uRingBlend),mix(maxNebulaPx, aAccent>0.7?6.0:3.5,uRingBlend))*uParticleStyle.x : 0.0;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
 export const TREE_SAND_FRAG = `
+  uniform vec3 uParticleStyle;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vAccent;
@@ -97,13 +99,14 @@ export const TREE_SAND_FRAG = `
 
     float shape = clamp(core + rays * 0.96, 0.0, 1.0);
     // 柔和淡雅高光钻色（比上版柔化约 20% 饱和度，保持璀璨亮度）
-    vec3 col = mix(vColor, vec3(1.0), clamp(core * 0.24 + vFlash * 0.28, 0.0, 0.58));
+    vec3 tint = mix(vColor * vec3(0.7,0.86,1.0), vColor, uParticleStyle.z);
+    vec3 col = mix(tint, vec3(1.0), clamp(core * 0.24 + vFlash * 0.28, 0.0, 0.58)*uParticleStyle.z);
     col *= (1.04 + 0.38 * vFlash);
     gl_FragColor = vec4(col, shape * vAlpha);
   }
 `;
 
-// 2. 脚下银河涟漪星海着色器（支持三频实时音乐律动波浪翻涌 + 开场中心旋转绽开）
+// 2. 脚下银河涟漪星海着色器（开场中心旋转绽开）
 export const SEA_VERT = `
   ${SNOW_DRIFT_GLSL}
   attribute float aRadius;
@@ -113,12 +116,8 @@ export const SEA_VERT = `
   uniform float uPixelRatio;
   uniform float uSeaReveal;
   uniform float uPulseR;
-  uniform float uBass;
-  uniform float uMid;
-  uniform float uTreble;
   varying vec3 vColor;
   varying float vAlpha;
-  varying float vAudioGlow;
 
   uniform float uSeaAlpha;
   uniform vec4 uSnowSurface;
@@ -126,14 +125,9 @@ export const SEA_VERT = `
   void main() {
     vColor = color;
     vec3 pos = position;
-    float ang = atan(pos.z, pos.x);
     // 严格锁稳圣诞树内部（半径 <= 6.0 绝不翻滚），只在树外围银河海浪里细腻优雅地波动！
-    float outerSea = smoothstep(5.8, 9.2, aRadius);
     float baseRipple = sin(aRadius * 1.52 - uTime * 1.15 + aPhase * 0.2) * 0.14;
-    float bassWave = sin(aRadius * 1.35 - uTime * 3.1) * uBass * 0.48 * outerSea;
-    float midWave = sin(aRadius * 1.05 - ang * 2.0 - uTime * 2.4) * uMid * 0.30 * outerSea;
-    float trebleSpark = sin(aRadius * 2.4 + aPhase + uTime * 4.2) * uTreble * 0.14 * outerSea;
-    pos.y += baseRipple + bassWave + midWave + trebleSpark;
+    pos.y += baseRipple;
 
     // 银河由中心漩涡慢慢旋转绽开，前锋带一抹银白苏醒柔光
     float revealEdge = uSeaReveal * 28.5;
@@ -147,10 +141,8 @@ export const SEA_VERT = `
     float centerHollow = smoothstep(0.55, 1.65, aRadius);
     float pulse = exp(-pow((aRadius - uPulseR) * 0.55, 2.0)) * step(0.1, uPulseR) * step(uPulseR, 27.0);
     float twinkle = 0.65 + 0.35 * sin(uTime * 1.7 + aPhase);
-    float audioLift = outerSea * clamp((max(0.0, bassWave) * 0.65 + max(0.0, midWave) * 0.5 + uTreble * 0.35), 0.0, 0.85);
-    vAudioGlow = audioLift;
 
-    vAlpha = uSeaAlpha * revealed * radialFade * centerHollow * clamp((0.42 + 0.58 * aCrest) * twinkle + pulse * 0.48 + wakeGlow * 0.55 + audioLift * 0.35, 0.0, 1.0);
+    vAlpha = uSeaAlpha * revealed * radialFade * centerHollow * clamp((0.42 + 0.58 * aCrest) * twinkle + pulse * 0.48 + wakeGlow * 0.55, 0.0, 1.0);
     vec4 worldPos = modelMatrix * vec4(pos, 1.0);
     float terrainEdge = smoothstep(uTerrainRange.x, uTerrainRange.y, length(worldPos.xz));
     float hills = 0.55 + 0.23 * sin(worldPos.x * 0.069 + worldPos.z * 0.083)
@@ -159,7 +151,7 @@ export const SEA_VERT = `
     float surface = uSnowSurface.x + hills * uSnowSurface.y * terrainEdge + snowDriftHeight(worldPos.xz);
     worldPos.y = surface + max(0.04, uSnowSurface.z + pos.y - uSnowSurface.w);
     vec4 mvPos = viewMatrix * worldPos;
-    float sz = (1.95 + aCrest * 2.3 + pulse * 1.2 + wakeGlow * 1.4 + audioLift * 1.4) * uPixelRatio;
+    float sz = (1.95 + aCrest * 2.3 + pulse * 1.2 + wakeGlow * 1.4) * uPixelRatio;
     gl_PointSize = revealed > 0.01 ? clamp(sz * (25.0 / max(1.0, -mvPos.z)), 1.35, 5.8) : 0.0;
     gl_Position = projectionMatrix * mvPos;
   }
@@ -168,14 +160,13 @@ export const SEA_VERT = `
 export const SEA_FRAG = `
   varying vec3 vColor;
   varying float vAlpha;
-  varying float vAudioGlow;
   void main() {
     if (vAlpha < 0.01) discard;
     vec2 uv = gl_PointCoord - 0.5;
     float d = length(uv);
     if (d > 0.5) discard;
     float core = exp(-d * d * 28.0);
-    vec3 col = mix(vColor, vec3(1.0), clamp(vAudioGlow * 0.25, 0.0, 0.4)) * (1.1 + vAudioGlow * 0.35);
+    vec3 col = vColor * 1.1;
     gl_FragColor = vec4(col, core * vAlpha);
   }
 `;

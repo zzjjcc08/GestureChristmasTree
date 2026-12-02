@@ -29,6 +29,7 @@ import { RING_GLSL } from './ring-motion.js';
 import { SHAPE_UNIFORMS, buildGalaxyTargets, buildNebulaTargets } from './shape-motion.js';
 import { createShapeRibbon } from './shape-ribbon.js';
 import { createGreetingTitle } from './greeting-title.js';
+import { viewportVisuals } from './viewport.js';
 
 const TREE_COUNT = 36000;
 const SEA_COUNT = 38000;
@@ -38,6 +39,7 @@ const PHOTO_SIZES = [0.64, 0.38, 0.54, 0.42, 0.60, 0.36, 0.48, 0.58, 0.40, 0.46]
 const LEAD_END = introBoundaries().crowned;
 
 export function createStarlightScene(container, onPhotoClick, { introClock = null } = {}) {
+  let viewport = viewportVisuals();
   const greetingTitle = createGreetingTitle();
   const scene = new THREE.Scene();
   // The sky dome owns both the background gradient and the aurora.
@@ -87,7 +89,6 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     uniforms: {
       uTime: { value: 0 }, uPixelRatio: { value: dpr },
       uSeaReveal: { value: 0 }, uPulseR: { value: 0 },
-      uBass: { value: 0 }, uMid: { value: 0 }, uTreble: { value: 0 },
       uSeaAlpha: { value: VISUAL_CONFIG.seaAlpha },
       uSnowSurface: { value: new THREE.Vector4(TREE_BASE_Y - WINTER_LANDSCAPE.groundDrop + GROUND_SNOW.thickness,
         WINTER_LANDSCAPE.hillHeight, VISUAL_CONFIG.seaSurfaceClearance, TREE_BASE_Y - 0.18) },
@@ -127,7 +128,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
 
   const treeMat = new THREE.ShaderMaterial({
     vertexShader: TREE_SAND_VERT, fragmentShader: TREE_SAND_FRAG,
-    uniforms: { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uPixelRatio: { value: dpr }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uBeat: { value: 0 }, uSand: { value: 1 }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } },
+    uniforms: { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uPixelRatio: { value: dpr }, uParticleStyle: { value: new THREE.Vector3(1,1,1) }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uSand: { value: 1 }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true,
   });
   const treePoints = new THREE.Points(treeGeo, treeMat);
@@ -273,11 +274,15 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
   const cameraOriginalQuaternion = new THREE.Quaternion();
   let cameraFollowInitialized = false;
   let referenceTime = 0;
+  let skyTime = 0;
+  let skyAudioTime = 0;
 
   function replayIntro() {
     introClock?.rewind();
     introTime = introClock ? introClock.sample().time : 0;
     referenceTime = introTime;
+    skyTime = 0;
+    skyAudioTime = introClock?.sample().audioTime ?? 0;
     treeSpin = 0;
     introLandedBurst = false;
     arrivalBurst = false;
@@ -298,7 +303,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     ribbonGeo1.setDrawRange(0, 0);
     ribbonGeo2.setDrawRange(0, 0);
     veil.update(0, 0);
-    effects.resetIntroEffects();
+    effects.resetIntroEffects(Infinity);
     fallingStar.reset();
     aurora.reset();
     photoGroup.children.forEach((cg) => cg.scale.setScalar(0.001));
@@ -394,7 +399,6 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
   const ctrl = {
     rotY: 0, rotX: 0.02, targetRotY: 0, targetRotX: 0.02,
     zoom: 30.2, targetZoom: 30.2, autoSpin: true, gestureActive: false,
-    beat: 0, bass: 0, mid: 0, treble: 0,
   };
   setTheme('silver');
   replayIntro();
@@ -413,18 +417,30 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     return false;
   }
 
-  window.addEventListener('resize', () => {
+  function updateViewport() {
+    viewport = viewportVisuals();
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setPixelRatio(pixelRatio);
     composer.setSize(window.innerWidth, window.innerHeight);
-  });
+    treeMat.uniforms.uPixelRatio.value = seaMat.uniforms.uPixelRatio.value = pixelRatio;
+    treeMat.uniforms.uParticleStyle.value.set(viewport.treeSize,viewport.treeOpacity,viewport.treeWhiteMix);
+    veil.setViewport(viewport,pixelRatio);
+    foliage.setViewport(viewport);
+    diamondSnow.setViewport(viewport,pixelRatio);
+  }
+  updateViewport();
+  window.addEventListener('resize', updateViewport);
 
   const invRootQuat = new THREE.Quaternion();
   const viewRotation = new THREE.Quaternion();
   const viewEuler = new THREE.Euler();
   const viewPivot = new THREE.Vector3(...INTRO_CONFIG.cameraFinalTarget);
   const viewOffset = new THREE.Vector3();
+  const portraitOffset = new THREE.Vector3();
   const clock = new THREE.Clock();
 
   function animate() {
@@ -433,8 +449,13 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     const elapsed = clock.elapsedTime;
     if (!ctrl.gestureActive) SHAPE_UNIFORMS.uOrbitTime.value += dt;
     const previousIntroTime = introTime;
-    introTime = introClock && introFrame.active ? Math.max(introTime, introClock.sample().time) : introTime + dt;
+    const musicFrame = introClock && introFrame.active ? introClock.sample() : null;
+    introTime = musicFrame ? Math.max(introTime, musicFrame.time) : introTime + dt;
     const introDelta = introTime - previousIntroTime;
+    if (musicFrame && Number.isFinite(musicFrame.audioTime)) {
+      skyTime += Math.max(0,musicFrame.audioTime-skyAudioTime);
+      skyAudioTime = musicFrame.audioTime;
+    } else if (!musicFrame || introDelta > 0) skyTime += dt;
     introFrame = sampleIntro(introTime, INTRO_CONFIG, introTiming);
     referenceTime = previousIntroTime < introTiming.end ? introTime : referenceTime + dt;
     greetingTitle.update(introTime, introFrame.boundaries.crowned);
@@ -454,11 +475,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     if (document.documentElement.dataset.introPhase !== introFrame.phase) document.documentElement.dataset.introPhase = introFrame.phase;
 
     treeMat.uniforms.uTime.value = elapsed;
-    treeMat.uniforms.uBeat.value = ctrl.beat;
     seaMat.uniforms.uTime.value = elapsed;
-    seaMat.uniforms.uBass.value = ctrl.bass;
-    seaMat.uniforms.uMid.value = ctrl.mid;
-    seaMat.uniforms.uTreble.value = ctrl.treble;
 
     // Fall, land and rise share one star sprite and one continuous timeline.
     const { grow, phase, boundaries, afterCrown } = introFrame;
@@ -483,16 +500,12 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
       const handoff = Math.min(1,Math.max(0,(introTime-boundaries.landed)/0.35));
       effects.updateLeadStar(grow, phase !== 'fall', handoff, moving, introFrame.starPosition, 1, introTime, introDelta);
     } else {
-      if (!introLandedBurst && activeShape === 'tree') {
-        introLandedBurst = true;
-        effects.referenceEffects.crown(referenceTime-afterCrown);
-      }
       const leadFade = Math.max(0, 1 - afterCrown / 0.85);
       effects.updateLeadStar(1, leadFade > 0.01, leadFade, false, introFrame.starPosition, 1, introTime, introDelta);
       const pop = Math.min(1, afterCrown / 0.85);
       const easeOut = 1 - Math.pow(1 - pop, 3);
       starOpacity = easeOut;
-      starScale = easeOut * (1 + ctrl.beat * 0.18); // 树顶星大小恒定，只随音乐节拍轻跳
+      starScale = easeOut;
       treeMat.uniforms.uSweep.value = Math.min(1.2, afterCrown * 0.75);
       seaMat.uniforms.uPulseR.value = Math.min(28, afterCrown * 14);
     }
@@ -506,7 +519,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     treeMat.uniforms.uSand.value = THREE.MathUtils.lerp(1+(TREE_STYLE.sandAlpha-1)*foliagePresence,RING_STYLE.sandOpacity,ringBlend);
     treeMat.uniforms.uSand.value=THREE.MathUtils.lerp(treeMat.uniforms.uSand.value,NEBULA_STYLE.sandOpacity,nebulaBlend);
     treeMat.uniforms.uSand.value=THREE.MathUtils.lerp(treeMat.uniforms.uSand.value,GALAXY_STYLE.sandOpacity,galaxyBlend);
-    foliage.update({ time: elapsed, grow, presence: foliagePresence, sweep: treeMat.uniforms.uSweep.value, beat: ctrl.beat,
+    foliage.update({ time: elapsed, grow, presence: foliagePresence, sweep: treeMat.uniforms.uSweep.value,
       pixelScale: renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), ringBlend, nebulaBlend, galaxyBlend });
 
     ornaments.update(grow, foliagePresence, ringBlend, elapsed, nebulaBlend, galaxyBlend);
@@ -542,6 +555,9 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
       cameraAimMatrix.lookAt(cameraOriginalPosition, cameraAim, camera.up);
       cameraOriginalQuaternion.setFromRotationMatrix(cameraAimMatrix);
       camera.quaternion.copy(cameraOriginalQuaternion).slerp(cameraFollowQuaternion, followFrame.followWeight);
+      const portraitScale = 1+(viewport.cameraScale-1)*THREE.MathUtils.smootherstep(grow,0,1);
+      const portraitDistance = camera.position.distanceTo(cameraAim)*(portraitScale-1);
+      camera.position.add(portraitOffset.set(0,0,portraitDistance).applyQuaternion(camera.quaternion));
     } else {
       // Existing drag/hand inputs now orbit the camera through the whole scene.
       // Inverse rotation preserves the original drag direction.
@@ -558,6 +574,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
       const galaxyFit=GALAXY_STYLE.radius*GALAXY_STYLE.framePadding/Math.sin(limitingFov);
       const galaxyBaseDistance=Math.hypot(INTRO_CONFIG.cameraFinalPosition[2],INTRO_CONFIG.cameraFinalPosition[1]-GALAXY_STYLE.centerY);
       viewOffset.multiplyScalar(1+(Math.max(1,fitDistance/baseDistance)-1)*ringBlend+(NEBULA_STYLE.cameraDistance/nebulaBaseDistance-1)*nebulaBlend+(Math.max(1,galaxyFit/galaxyBaseDistance)-1)*galaxyBlend);
+      viewOffset.multiplyScalar(1+(viewport.cameraScale-1)*Math.max(0,1-ringBlend-nebulaBlend-galaxyBlend));
       camera.position.copy(viewOffset.applyQuaternion(viewRotation)).add(viewPivot);
       const floor = heightAt(camera.position.x, camera.position.z) + GROUND_SNOW.thickness + ORBIT_CAMERA.groundClearance;
       const gap = camera.position.y - floor;
@@ -566,6 +583,11 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
       camera.lookAt(viewPivot);
     }
 
+    if (!introLandedBurst && introTime >= boundaries.crowned && activeShape === 'tree') {
+      introLandedBurst = true;
+      effects.referenceEffects.crown(referenceTime-afterCrown, camera);
+      effects.skyMeteors.cue(skyTime);
+    }
     invRootQuat.copy(root.quaternion).invert();
     polaris.update(elapsed, starOpacity, starScale, invRootQuat, camera.quaternion,ringBlend);
     polaris.group.position.y=(TREE_BASE_Y+TREE_HEIGHT+0.52)*(1-ringBlend-nebulaBlend-galaxyBlend)+RING_STYLE.centerY*ringBlend+NEBULA_STYLE.centerY*nebulaBlend+GALAXY_STYLE.centerY*galaxyBlend;
@@ -591,7 +613,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     riseTrail.update(introFrame,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     aurora.update(introFrame);
-    effects.updateTransients(dt, elapsed, introDelta, introTime);
+    effects.updateTransients(dt, elapsed, introDelta, introTime, skyTime, camera);
     effects.referenceEffects.update(referenceTime,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     composer.render();
@@ -616,8 +638,9 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
   return {
     ready,
     get isIntroActive() { return introFrame.active; },
-    get introState() { return { ...introFrame, cameraPosition: camera.position.toArray(), cameraQuaternion: camera.quaternion.toArray(), treeRotation: root.rotation.toArray() }; },
+    get introState() { return { ...introFrame, cameraPosition: camera.position.toArray(), cameraQuaternion: camera.quaternion.toArray(), treeRotation: root.rotation.toArray(), treeScale: root.scale.toArray() }; },
     get auroraState() { return aurora.state; },
+    get skyMeteorState() { return effects.skyMeteors.state; },
     get groundSnowState() { return introSnow.state; },
     get referenceEffectsState() { return effects.referenceEffects.state; },
     get shapeState() { return { nebulaRelease:SHAPE_UNIFORMS.uNebulaRelease.value, nebulaBurstTransition, activeShape, ringBlend, nebulaBlend, galaxyBlend, shapeProgress:Math.min(1,shapeElapsed/SHAPE_TRANSITION.duration), foliagePresence, starVisible:polaris.group.visible,

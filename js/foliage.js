@@ -11,7 +11,7 @@ const COMMON = /* glsl */`
   attribute vec3 aRing;
   attribute vec3 aNebula;
   attribute vec3 aGalaxy;
-  uniform float uGrow, uPresence, uSweep, uBeat;
+  uniform float uGrow, uPresence, uSweep;
   attribute float aBirth;
   // 逐层展开：枝叶从树干方向舒展到位；领航星经过时闪一下。
   vec3 place(vec3 target, out float reveal, out float flash) {
@@ -25,7 +25,7 @@ const COMMON = /* glsl */`
     float front = (uGrow - aBirth - 0.02) / 0.04;
     float h = (target.y - (${TREE_BASE_Y.toFixed(3)})) / ${TREE_HEIGHT.toFixed(3)};
     float sweep = exp(-pow((h - (1.0 - uSweep)) * 7.5, 2.0)) * step(0.001, uSweep) * step(uSweep, 1.15);
-    flash = exp(-front * front) * step(uGrow, 0.999) + sweep * 0.8 + uBeat * 0.25;
+    flash = exp(-front * front) * step(uGrow, 0.999) + sweep * 0.8;
     return morphShape(p, aRing, aNebula, aGalaxy, h);
   }
 `;
@@ -57,6 +57,7 @@ const NEEDLE_FRAG = /* glsl */`
 const POINT_VERT = /* glsl */`
   ${COMMON}
   uniform vec3 uDeep, uMid, uTip; uniform float uScale, uDotAlpha, uBulbGain;
+  uniform vec3 uParticleStyle;
   attribute float aTone, aKind; attribute vec4 aRnd; attribute vec3 aColor;
   varying vec3 vCol; varying float vAlpha, vKind;
   void main() {
@@ -82,8 +83,8 @@ const POINT_VERT = /* glsl */`
     } else {
       size = 0.045; c = mix(uDeep, uMid, 0.25) * 0.42 * (1.0 + flash); alpha = 0.065;
     }
-    gl_PointSize = clamp(size * uScale / max(1.0, -mv.z)*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend), 1.0, aKind > 0.5 && aKind < 1.5 ? 9.0 : mix(6.0,7.0,uNebulaBlend));
-    vCol = c; vAlpha = reveal * uPresence * alpha * mix(1.0,${RING_STYLE.pointOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend)); vKind = aKind;
+    gl_PointSize = clamp(size * uScale / max(1.0, -mv.z)*mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend), 1.0, aKind > 0.5 && aKind < 1.5 ? 9.0 : mix(6.0,7.0,uNebulaBlend))*uParticleStyle.x;
+    vCol = c*mix(0.86,1.0,uParticleStyle.z); vAlpha = reveal * uPresence * alpha * mix(1.0,${RING_STYLE.pointOpacity.toFixed(6)},smoothstep(0.0,0.45,uRingBlend))*uParticleStyle.y; vKind = aKind;
     vAlpha *= mix(1.0,${NEBULA_STYLE.pointOpacity.toFixed(6)},uNebulaBlend) * shapeBrightness(aRing, (position.y-(${TREE_BASE_Y.toFixed(6)}))/${TREE_HEIGHT.toFixed(6)}) * nebulaTipFade(aNebula);
     vAlpha *= mix(1.0,${GALAXY_STYLE.pointOpacity.toFixed(6)},uGalaxyBlend);
   }
@@ -142,7 +143,7 @@ export function createFoliage(root) {
     birth[i * 2] = birth[i * 2 + 1] = b;
     rnd[i * 4] = rnd[i * 4 + 2] = r1; rnd[i * 4 + 1] = rnd[i * 4 + 3] = r2;
   }
-  const shared = { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uGrow: { value: 0 }, uPresence: { value: 1 }, uSweep: { value: 0 }, uBeat: { value: 0 },
+  const shared = { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uGrow: { value: 0 }, uPresence: { value: 1 }, uSweep: { value: 0 },
     uDeep: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uTip: { value: new THREE.Color() }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } };
   const needleGeo = new THREE.BufferGeometry();
   needleGeo.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -207,7 +208,7 @@ export function createFoliage(root) {
   pointGeo.setAttribute('aGalaxy', new THREE.BufferAttribute(buildGalaxyTargets(pPos, { seed: 20261209 }), 3));
   const pointMat = new THREE.ShaderMaterial({
     vertexShader: POINT_VERT, fragmentShader: POINT_FRAG,
-    uniforms: { ...shared, uScale: { value: 800 }, uDotAlpha: { value: style.dotAlpha }, uBulbGain: { value: style.bulbGain } },
+    uniforms: { ...shared, uScale: { value: 800 }, uDotAlpha: { value: style.dotAlpha }, uBulbGain: { value: style.bulbGain }, uParticleStyle: { value: new THREE.Vector3(1,1,1) } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   });
   const points = new THREE.Points(pointGeo, pointMat);
@@ -231,9 +232,12 @@ export function createFoliage(root) {
 
   return {
     group, form, setTheme,
-    update({ time, grow, presence, sweep, beat, pixelScale, ringBlend = 0, nebulaBlend = 0, galaxyBlend = 0 }) {
+    setViewport(profile) {
+      pointMat.uniforms.uParticleStyle.value.set(profile.treeSize,profile.treeOpacity,profile.treeWhiteMix);
+    },
+    update({ time, grow, presence, sweep, pixelScale, ringBlend = 0, nebulaBlend = 0, galaxyBlend = 0 }) {
       shared.uTime.value = time; shared.uGrow.value = grow; shared.uPresence.value = presence;
-      shared.uSweep.value = sweep; shared.uBeat.value = beat;
+      shared.uSweep.value = sweep;
       shared.uRingBlend.value = ringBlend;
       shared.uNebulaBlend.value = nebulaBlend;
       shared.uGalaxyBlend.value = galaxyBlend;

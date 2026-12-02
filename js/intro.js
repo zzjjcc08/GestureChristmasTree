@@ -68,7 +68,9 @@ export function introBoundaries(config = INTRO_CONFIG) {
   const pullback = landed + config.landing;
   const rise = contact + config.transition.lift;
   const crowned = landed + config.transition.crown;
-  return { revealed, contact, landed, pullback, rise, crowned, end: landed + config.transition.finish };
+  const vortexStart = contact + config.transition.vortexStart;
+  const vortexBuild = vortexStart + (rise - vortexStart) * 0.64;
+  return { revealed, contact, landed, pullback, vortexStart, vortexBuild, rise, crowned, end: landed + config.transition.finish };
 }
 
 // 只取主星位置（拖尾光带逐点回溯用）：与 sampleIntro 的 starPosition 完全一致。

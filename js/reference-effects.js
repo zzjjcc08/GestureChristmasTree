@@ -69,6 +69,24 @@ const FW_TYPES = {
   peony: [8.4, 1.45, 0.75, 4.2, 0.035, 0.4, 1.0],
   glitter: [6.4, 1.3, 0.85, 4.6, 0.028, 1.0, 1.0],
 };
+
+export function crownFireworkLayout(camera, settings = REFERENCE_FX) {
+  camera.updateMatrixWorld();
+  const depth = settings.crownFireworkDepth;
+  const halfWidth = depth / camera.projectionMatrix.elements[0];
+  const halfHeight = depth / camera.projectionMatrix.elements[5];
+  const horizontalNormal = Math.hypot(1, halfWidth / depth);
+  const verticalNormal = Math.hypot(1, halfHeight / depth);
+  const maximumRadius = Math.max(...Object.values(FW_TYPES).map(type => type[0] / type[1]));
+  return settings.crownFireworkAnchors.slice(0, settings.crownFireworkCount).map(([horizontal, vertical]) => {
+    const clearance = Math.min((1 - Math.abs(horizontal)) * halfWidth / horizontalNormal,
+      (1 - Math.abs(vertical)) * halfHeight / verticalNormal) * settings.crownFireworkPadding;
+    return {
+      position: new THREE.Vector3(horizontal * halfWidth, vertical * halfHeight, -depth).applyMatrix4(camera.matrixWorld),
+      scale: Math.min(settings.scale, Math.max(0, clearance - 0.08) / maximumRadius),
+    };
+  });
+}
 const RING_VERT = (head) => /* glsl */`
   uniform float uTime; uniform float uScale; uniform float uLineGain; uniform float uRadius; uniform float uThickness;
   attribute vec4 aR; attribute float aLag; attribute float aSecond;
@@ -192,7 +210,7 @@ export function createReferenceEffects(scene, root) {
   scene.add(ring);
   const crownCenter = new THREE.Vector3(0, TREE_BASE_Y + TREE_HEIGHT + 0.52, 0);
   let elapsed = 0, crownStart = null, nextAutomatic = Infinity, burstAngle = random() * Math.PI * 2, paletteIndex = 0;
-  function spawnFirework(origin, startTime = elapsed, synchronized = false) {
+  function spawnFirework(origin, startTime = elapsed, synchronized = false, scale = settings.scale) {
     let burstOrigin = origin;
     if (!burstOrigin) {
       burstAngle = (burstAngle + settings.angleStep + (random() - 0.5) * settings.angleJitter) % (Math.PI * 2);
@@ -206,21 +224,16 @@ export function createReferenceEffects(scene, root) {
     fireworks.bursts = fireworks.bursts.filter(burst => elapsed - burst.t < 7);
     if (fireworks.bursts.length >= settings.slots) fireworks.bursts.shift();
     fireworks.bursts.push({
-      t: startTime, type, color, scale: settings.scale, synchronized,
+      t: startTime, type, color, scale, synchronized,
       pos: burstOrigin.clone(),
     });
   }
   return {
     spawnFirework,
-    crown(time = elapsed) {
+    crown(time, camera) {
       crownStart = time;
-      const count = Math.min(settings.slots, settings.crownFireworkCount);
-      const startAngle = random()*Math.PI*2;
-      for (let index = 0; index < count; index++) {
-        const angle = startAngle+index*Math.PI*2/count;
-        const radius = THREE.MathUtils.lerp(...settings.distributionRadius, random());
-        const height = TREE_BASE_Y+TREE_HEIGHT*THREE.MathUtils.lerp(...settings.heightRange,random());
-        spawnFirework(new THREE.Vector3(Math.cos(angle)*radius,height,Math.sin(angle)*radius),time,true);
+      for (const burst of crownFireworkLayout(camera).slice(0, settings.slots)) {
+        spawnFirework(burst.position,time,true,burst.scale);
       }
       nextAutomatic = time + settings.automaticDelay;
     },
@@ -230,7 +243,7 @@ export function createReferenceEffects(scene, root) {
       ring.visible = false;
     },
     get state() {
-      return { crownStart, bursts: fireworks.bursts.map(burst => ({ time: burst.t, synchronized: !!burst.synchronized, position: burst.pos.toArray() })) };
+      return { crownStart, bursts: fireworks.bursts.map(burst => ({ time: burst.t, synchronized: !!burst.synchronized, position: burst.pos.toArray(), scale: burst.scale, type: burst.type })) };
     },
     update(time, pixelScale, isTree) {
       elapsed = time; shared.uTime.value = time; shared.uScale.value = pixelScale;

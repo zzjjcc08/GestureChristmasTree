@@ -5,7 +5,7 @@ import { createGestureInput } from './gesture-input.js';
 export function createGestureController({ video, camBox, gestureBtn, gestureTag, onToast, handlers }) {
   let handLandmarker = null, running = false, loading = false, wasPaused = false;
   let frameHandle = null, lastInference = -Infinity, lastVideoTime = -1;
-  const guide = '✊聚树 · 三指星环 · 🖐星云 · 上下左右转视角 · 双拳缩放';
+  const guide = '✊聚树 · ✌️星环 · 🖐星云 · 双掌缩放并转向 · 双拳锁定镜头';
   const input = createGestureInput({ ...handlers, onStatus: text => { gestureTag.textContent = text; } });
 
   function stop() {

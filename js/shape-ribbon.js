@@ -100,10 +100,12 @@ export function createShapeRibbon(root) {
     const ringHeight = offset.y * 0.24;
     dustAttributes.aRing.push(Math.cos(angle)*radius, RING_STYLE.centerY + ringHeight*Math.cos(RING_STYLE.tilt)-flatZ*Math.sin(RING_STYLE.tilt), ringHeight*Math.sin(RING_STYLE.tilt)+flatZ*Math.cos(RING_STYLE.tilt));
     const nebula = ribbonTarget(progress,'nebula',arm);
-    const tipTaper = nebulaArmWidth(Math.hypot(nebula.x,nebula.z));
-    nebula.x += offset.x * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth;
-    nebula.y += offset.y * settings.armDepth * spread * 3.6 * tipTaper;
-    nebula.z += offset.z * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth;
+    const tipTaper = nebulaArmWidth(NEBULA_STYLE.armInnerRadius + Math.pow(progress,0.8) * (NEBULA_STYLE.radius[1] - NEBULA_STYLE.armInnerRadius));
+    const outerSpread = 1 + progress * progress * (NEBULA_STYLE.armOuterSpread - 1);
+    const armSpread = index % 10 < 6 ? 0.52 : outerSpread;
+    nebula.x += offset.x * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth * armSpread;
+    nebula.y += offset.y * settings.armDepth * spread * 3.6 * tipTaper * Math.sqrt(armSpread);
+    nebula.z += offset.z * settings.armWidth * spread * 4.2 * tipTaper * NEBULA_STYLE.dustWidth * armSpread;
     dustAttributes.aNebula.push(...nebula.toArray());
     dustAttributes.aGalaxy.push(...ribbonTarget(progress,'galaxy',arm).addScaledVector(offset, settings.armWidth * spread).toArray());
     dustAttributes.aProgress.push(progress);

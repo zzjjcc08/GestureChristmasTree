@@ -36,7 +36,7 @@ export function createIntroTimeMap(settings = INTRO_MUSIC, boundaries = introBou
   };
 }
 
-export function createIntroMusic({ settings = INTRO_MUSIC, audio = new Audio(), onChange = () => {} } = {}) {
+export function createIntroMusic({ settings = INTRO_MUSIC, audio = new Audio(), onChange = () => {}, playTimeoutMs = 8000 } = {}) {
   const mapTime = createIntroTimeMap(settings);
   audio.src = settings.src;
   audio.preload = 'auto';
@@ -44,11 +44,23 @@ export function createIntroMusic({ settings = INTRO_MUSIC, audio = new Audio(), 
   audio.volume = settings.volume;
   audio.playbackRate = 1;
   let status = 'idle', started = false, audioTime = 0, generation = 0;
-  const notify = next => { status = next; onChange(status); };
+  let bufferTimer = null, needsReload = false;
+  const notify = next => {
+    if (next !== 'buffering') clearTimeout(bufferTimer);
+    status = next; onChange(status);
+  };
   const capture = () => {
     if (started && !audio.seeking && Number.isFinite(audio.currentTime)) audioTime = Math.max(audioTime, audio.currentTime);
   };
-  audio.addEventListener('waiting', () => { if (started && !audio.paused) { capture(); notify('buffering'); } });
+  audio.addEventListener('waiting', () => {
+    if (!started || audio.paused) return;
+    capture(); notify('buffering');
+    clearTimeout(bufferTimer);
+    bufferTimer = setTimeout(() => {
+      generation++;
+      audio.pause(); needsReload = true; notify('stalled');
+    }, playTimeoutMs);
+  });
   audio.addEventListener('playing', () => { if (started && !audio.paused) notify('playing'); });
   audio.addEventListener('pause', () => { if (started) { capture(); notify('paused'); } });
   audio.addEventListener('error', () => { capture(); notify('error'); });
@@ -61,18 +73,34 @@ export function createIntroMusic({ settings = INTRO_MUSIC, audio = new Audio(), 
     },
     async play() {
       const request = ++generation;
+      let playTimer;
       notify('loading');
       try {
-        if (audio.error) audio.load();
-        await audio.play();
+        if (audio.error || needsReload) {
+          audio.load();
+          audio.currentTime = audioTime;
+          needsReload = false;
+        }
+        await Promise.race([
+          audio.play(),
+          new Promise((resolve, reject) => {
+            playTimer = setTimeout(() => reject(new DOMException('Playback did not start.', 'TimeoutError')), playTimeoutMs);
+          }),
+        ]);
         if (request !== generation) return false;
         started = true;
         capture();
         notify(audio.paused ? 'paused' : audio.readyState < 3 ? 'buffering' : 'playing');
         return !audio.paused;
       } catch (error) {
-        if (request === generation) notify(error.name === 'NotAllowedError' ? 'blocked' : 'error');
+        if (request === generation) {
+          if (error.name === 'TimeoutError') {
+            audio.pause(); needsReload = true; notify('stalled');
+          } else notify(error.name === 'NotAllowedError' ? 'blocked' : 'error');
+        }
         return false;
+      } finally {
+        clearTimeout(playTimer);
       }
     },
     pause() {

@@ -1,4 +1,4 @@
-// 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、音乐律动与精准手势对接
+// 星钻圣诞树 · 交互控制、照片 360° 旋飞出入、钻石银河雨、背景音乐与精准手势对接
 import { createStarlightScene } from './scene.js';
 import { createGestureController } from './gestures.js';
 import { loadPhotoNotes, savePhotoNote, loadWishes, saveWish, ORBIT_CAMERA } from './config.js';
@@ -22,17 +22,18 @@ let photoOpen = false;
 let photoAnimTimer = null;
 let gestureActive = false, autoSpinBeforeGesture = true;
 
-let sceneReady = false;
+let sceneReady = false, sceneFailed = false;
 const soundtrack = createIntroMusic({ onChange: renderMusicState });
 const app = createStarlightScene(container, (idx) => openPolaroid(idx), { introClock: soundtrack });
 
 function renderMusicState(status = soundtrack.status) {
   const playing = status === 'playing';
-  const loading = !sceneReady || status === 'loading' || status === 'buffering';
+  const loading = !sceneFailed && (!sceneReady || status === 'loading' || status === 'buffering');
   const button = $('musicStartBtn');
-  button.hidden = playing || (sceneReady && !app.isIntroActive);
+  button.hidden = !sceneFailed && (playing || (sceneReady && !app.isIntroActive));
   button.disabled = loading;
-  button.textContent = loading ? '♫ 音乐加载中…' : status === 'error' ? '♫ 音乐加载失败，点此重试'
+  button.textContent = sceneFailed ? '场景准备失败，点击重新加载' : !sceneReady ? '场景准备中…'
+    : loading ? '♫ 音乐加载中…' : status === 'stalled' ? '♫ 音乐未能开始，点击重试' : status === 'error' ? '♫ 音乐加载失败，点此重试'
     : status === 'paused' ? '♫ 继续音乐与开场' : '♫ 播放音乐并开始';
   $('musicBtn').textContent = playing ? 'Ⅱ 暂停音乐' : status === 'buffering' ? '♫ 音乐缓冲中…' : '♫ 播放 Mr. “Broken Heart”';
   $('musicBtn').classList.toggle('active', playing);
@@ -131,7 +132,7 @@ $('replayDockBtn').addEventListener('click', triggerReplay);
 
 function triggerRain() {
   app.triggerDiamondRain();
-  showToast('天降钻石银河雨 ☄');
+  showToast('远处天空的流星雨 ☄');
 }
 $('rainBtn').addEventListener('click', triggerRain);
 $('quickRainBtn').addEventListener('click', triggerRain);
@@ -343,19 +344,48 @@ $('fireworkBtn').addEventListener('click', () => {
 let audioCtx = null, analyser = null, liveStream = null, liveSource = null;
 let audioMode = 'off', musicSource = null, musicAnalyser = null, musicBusy = false;
 
-async function ensureAudioCtx() {
+function getAudioCtx() {
   if (!audioCtx) {
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     audioCtx.addEventListener('statechange', () => {
-      if (audioCtx.state !== 'running' && audioMode === 'song') {
+      if (audioCtx.state === 'running' && audioMode === 'song') connectMusicAnalyser();
+      if (audioCtx.state !== 'running' && audioMode === 'song' && musicSource) {
         soundtrack.pause();
         audioMode = 'off';
       }
     });
   }
+  return audioCtx;
+}
+
+async function ensureAudioCtx() {
+  getAudioCtx();
   if (audioCtx.state !== 'running') await audioCtx.resume();
   if (audioCtx.state !== 'running') throw new Error('Audio output is suspended.');
 }
+
+function connectMusicAnalyser() {
+  if (audioCtx?.state !== 'running') return;
+  if (!musicSource) {
+    musicSource = audioCtx.createMediaElementSource(soundtrack.audio);
+    musicAnalyser = audioCtx.createAnalyser();
+    musicAnalyser.fftSize = 256;
+    musicAnalyser.smoothingTimeConstant = 0.72;
+    musicSource.connect(musicAnalyser);
+    musicAnalyser.connect(audioCtx.destination);
+  }
+  analyser = musicAnalyser;
+}
+
+function unlockMusicAnalysis() {
+  if (audioMode !== 'song' || !['playing', 'buffering'].includes(soundtrack.status)) return;
+  ensureAudioCtx().then(() => {
+    if (audioMode === 'song') connectMusicAnalyser();
+  }).catch(() => {});
+}
+
+document.addEventListener('pointerdown', unlockMusicAnalysis, { capture: true });
+document.addEventListener('keydown', unlockMusicAnalysis, { capture: true });
 
 function stopAllAudio() {
   soundtrack.pause();
@@ -369,24 +399,21 @@ function stopAllAudio() {
 }
 
 async function playSoundtrack(userInitiated = false) {
+  if (sceneFailed) { location.reload(); return; }
   if (musicBusy) return;
   musicBusy = true;
   try {
     if (userInitiated) await ensureAudioCtx();
+    else { try { getAudioCtx(); } catch {} }
     await app.ready;
     stopAllAudio();
-    if (audioCtx?.state === 'running') {
-      if (!musicSource) {
-        musicSource = audioCtx.createMediaElementSource(soundtrack.audio);
-        musicAnalyser = audioCtx.createAnalyser();
-        musicAnalyser.fftSize = 256;
-        musicAnalyser.smoothingTimeConstant = 0.72;
-        musicSource.connect(musicAnalyser);
-        musicAnalyser.connect(audioCtx.destination);
-      }
-      analyser = musicAnalyser;
-    }
+    connectMusicAnalyser();
     audioMode = 'song';
+    if (!userInitiated && audioCtx?.state === 'suspended') {
+      audioCtx.resume().then(() => {
+        if (audioMode === 'song') connectMusicAnalyser();
+      }).catch(() => {});
+    }
     if (!await soundtrack.play()) audioMode = 'off';
   } catch {
     audioMode = 'off';
@@ -460,27 +487,6 @@ $('tabAudioBtn').addEventListener('click', async () => {
   }
 });
 
-const freqData = new Uint8Array(128);
-(function tickBeat() {
-  requestAnimationFrame(tickBeat);
-  let tBass = 0, tMid = 0, tTreble = 0;
-  if ((audioMode === 'song' && soundtrack.status === 'playing' || audioMode === 'mic' || audioMode === 'tab') && analyser) {
-    analyser.getByteFrequencyData(freqData);
-    let bSum = 0, mSum = 0, hSum = 0;
-    for (let i = 0; i < 7; i++) bSum += freqData[i];
-    for (let i = 7; i < 28; i++) mSum += freqData[i];
-    for (let i = 28; i < 68; i++) hSum += freqData[i];
-    const gainBoost = audioMode === 'mic' ? 1.55 : 1.0;
-    tBass = Math.min(1.25, Math.pow((bSum / (7 * 255)) * gainBoost, 1.1) * 1.7);
-    tMid = Math.min(1.15, (mSum / (21 * 255)) * 1.6 * gainBoost);
-    tTreble = Math.min(1.15, (hSum / (40 * 255)) * 1.8 * gainBoost);
-  }
-  app.ctrl.bass += (tBass - app.ctrl.bass) * 0.22;
-  app.ctrl.mid += (tMid - app.ctrl.mid) * 0.2;
-  app.ctrl.treble += (tTreble - app.ctrl.treble) * 0.24;
-  app.ctrl.beat = Math.min(1.1, app.ctrl.bass * 0.65 + app.ctrl.treble * 0.35);
-})();
-
 // 6. 接入防误触精准手势控制器
 createGestureController({
   video: $('webcam'),
@@ -511,6 +517,11 @@ createGestureController({
     onZoom: (delta) => {
       app.ctrl.targetZoom = Math.max(ORBIT_CAMERA.minZoom, Math.min(ORBIT_CAMERA.maxZoom, app.ctrl.targetZoom + delta));
     },
+    onFreezeView: () => {
+      app.ctrl.targetZoom = app.ctrl.zoom;
+      app.ctrl.targetRotY = app.ctrl.rotY;
+      app.ctrl.targetRotX = app.ctrl.rotX;
+    },
     onPinchPhoto: nextSequentialPhoto,
     onClosePhoto: closePolaroid,
     onGatherTree: () => selectShape('tree', '星钻圣诞树'),
@@ -533,4 +544,7 @@ app.ready.then(() => {
   sceneReady = true;
   renderMusicState();
   return playSoundtrack();
+}).catch(() => {
+  sceneFailed = true;
+  renderMusicState('error');
 });

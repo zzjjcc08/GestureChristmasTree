@@ -58,6 +58,7 @@ export function createGossamerVeil(root) {
       attribute float aKind;
       uniform float uGrow;
       uniform float uPixelRatio;
+      uniform vec3 uParticleStyle;
       uniform float uVeilAlpha;
       varying float vAlpha;
       varying float vKind;
@@ -81,18 +82,20 @@ export function createGossamerVeil(root) {
         float baseAlpha = mix(0.38 + 0.54 * tw + flash * 0.48, 0.095 + 0.08 * tw, isMist);
         vAlpha = rev * outerFade * baseAlpha * uVeilAlpha;
         vAlpha *= shapeBrightness(aRing, aHeight) * nebulaTipFade(aNebula);
+        vAlpha *= uParticleStyle.y;
 
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         float nebulaSize = mix(1.0,${NEBULA_STYLE.pointScale.toFixed(6)},uNebulaBlend);
         float rawSz = mix(1.6 + 1.85 * tw + flash * 2.8, 6.2 + 5.2 * tw, isMist) * nebulaSize;
         float maxPx = mix(6.8, 14.0, isMist);
-        gl_PointSize = rev > 0.01 ? clamp(rawSz * uPixelRatio * (25.0 / max(1.0, -mv.z)), 1.15, maxPx) : 0.0;
+        gl_PointSize = rev > 0.01 ? clamp(rawSz * uPixelRatio * (25.0 / max(1.0, -mv.z)), 1.15, maxPx)*uParticleStyle.x : 0.0;
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
       uniform vec3 uColorA;
       uniform vec3 uColorB;
+      uniform vec3 uParticleStyle;
       varying float vAlpha;
       varying float vKind;
       varying float vSpark;
@@ -112,7 +115,7 @@ export function createGossamerVeil(root) {
         float shape = mix(gemShape, mistShape, isMist);
         // 淡雅柔和的钻光轻纱（降低约 20% 饱和度，闪亮通透）
         vec3 col = mix(mix(uColorB, uColorA, 0.48 + 0.42 * vSpark), uColorA, isMist);
-        col = mix(col, vec3(1.0), gemCore * 0.26 * (1.0 - isMist)) * (1.12 + 0.32 * vSpark);
+        col = mix(col, vec3(1.0), gemCore * 0.26 * (1.0 - isMist)*uParticleStyle.z) * (1.12 + 0.32 * vSpark);
         gl_FragColor = vec4(col, shape * vAlpha);
       }
     `,
@@ -122,6 +125,7 @@ export function createGossamerVeil(root) {
       uTime: { value: 0 },
       uGrow: { value: 0 },
       uPixelRatio: { value: dpr },
+      uParticleStyle: { value: new THREE.Vector3(1,1,1) },
       uVeilAlpha: { value: TREE_STYLE.veilAlpha },
       uRingBlend: { value: 0 },
       uNebulaBlend: { value: 0 },
@@ -135,6 +139,10 @@ export function createGossamerVeil(root) {
   veilGroup.add(veilPoints);
   return {
     group: veilGroup,
+    setViewport(profile, pixelRatio) {
+      veilMat.uniforms.uParticleStyle.value.set(profile.treeSize,profile.treeOpacity,profile.treeWhiteMix);
+      veilMat.uniforms.uPixelRatio.value = pixelRatio;
+    },
     update(time, grow, ringBlend = 0, nebulaBlend = 0, galaxyBlend = 0) {
       veilMat.uniforms.uTime.value = time; veilMat.uniforms.uGrow.value = grow;
       veilMat.uniforms.uRingBlend.value = ringBlend;
@@ -296,10 +304,11 @@ export function createFallingDiamonds(scene) {
     vertexShader: `
       attribute float aSize; attribute float aPhase; attribute float aLayer; attribute float aSpeed;
       uniform float uTime; uniform float uPixelRatio; uniform float uFlakeSize;
+      uniform vec3 uParticleStyle;
       uniform vec4 uSnowMotion, uSnowBounds;
       uniform vec3 uLayerOpacity;
       uniform vec2 uNearFade;
-      uniform float uNearMaxPixels;
+      uniform vec2 uMaxPixels;
       uniform vec2 uSnowTop;
       varying float vGlint; varying float vDepthAlpha; varying float vNear;
       void main() {
@@ -317,13 +326,15 @@ export function createFallingDiamonds(scene) {
         float layerAlpha = aLayer>0.5 ? uLayerOpacity.z : aLayer< -0.5 ? uLayerOpacity.x : uLayerOpacity.y;
         vDepthAlpha = layerAlpha*smoothstep(uNearFade.x,uNearFade.y,distance);
         vDepthAlpha *= 1.0-smoothstep(uSnowTop.x-uSnowTop.y,uSnowTop.x,point.y);
+        vDepthAlpha *= uParticleStyle.y;
         // Perspective creates size change and parallax; positions never follow the camera.
-        gl_PointSize = distance>0.0 ? clamp(aSize*uFlakeSize*(0.88+0.18*vGlint)*uPixelRatio*22.0/max(1.0,distance),1.2,mix(24.0,uNearMaxPixels,vNear)*uPixelRatio) : 0.0;
+        gl_PointSize = distance>0.0 ? clamp(aSize*uFlakeSize*(0.88+0.18*vGlint)*uPixelRatio*22.0/max(1.0,distance)*uParticleStyle.x,1.2*uParticleStyle.x,mix(uMaxPixels.x,uMaxPixels.y,vNear)*uPixelRatio) : 0.0;
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
       uniform vec3 uTint; uniform float uRoundness; uniform float uSoftness;
+      uniform vec3 uParticleStyle;
       varying float vGlint; varying float vDepthAlpha; varying float vNear;
       void main() {
         if(vDepthAlpha<0.001) discard;
@@ -333,16 +344,18 @@ export function createFallingDiamonds(scene) {
         float core = exp(-d*d*mix(uRoundness,uRoundness*0.7,vNear*uSoftness));
         float soft = exp(-d*d*12.0)*mix(0.14,0.25,vNear*uSoftness);
         float shape = min(1.0,core+soft)*(1.0-smoothstep(0.38,0.5,d));
-        vec3 col = mix(uTint, vec3(1.0), 0.65 + vGlint * 0.15);
+        vec3 tint = mix(uTint*vec3(0.62,0.8,1.0),uTint,uParticleStyle.z);
+        vec3 col = mix(tint, vec3(1.0), (0.65 + vGlint * 0.15)*uParticleStyle.z);
         gl_FragColor = vec4(col, shape * (0.30 + 0.28 * vGlint)*vDepthAlpha);
       }
     `,
     uniforms: {
       uTint: { value: new THREE.Color('#cceaff') }, uTime: { value: 0 },
+      uParticleStyle: { value: new THREE.Vector3(1,1,1) },
       uFlakeSize: {value:INTRO_VISUAL.snow.flakeSize}, uRoundness: {value:INTRO_VISUAL.snow.roundness},
       uLayerOpacity: {value:new THREE.Vector3(depth.farOpacity,depth.middleOpacity,depth.nearOpacity)},
       uNearFade: {value:new THREE.Vector2(depth.fadeStart,depth.fadeEnd)},
-      uNearMaxPixels: {value:depth.nearMaxPixels}, uSoftness: {value:depth.softness},
+      uMaxPixels: {value:new THREE.Vector2(depth.maxPixels,depth.nearMaxPixels)}, uSoftness: {value:depth.softness},
       uSnowTop: {value:new THREE.Vector2(snowConfig.maxHeight,snowConfig.topFeather)},
       uSnowMotion: {value:new THREE.Vector4(0,0,0,0)},
       uSnowBounds: {value:new THREE.Vector4(centerX,width,snowConfig.minHeight,heightSpan)},
@@ -356,6 +369,11 @@ export function createFallingDiamonds(scene) {
   scene.add(snowfall);
 
   return {
+    setViewport(profile, pixelRatio) {
+      mat.uniforms.uParticleStyle.value.set(profile.snowSize,profile.snowOpacity,profile.snowWhiteMix);
+      mat.uniforms.uMaxPixels.value.set(profile.snowMaxPixels,profile.snowNearMaxPixels);
+      mat.uniforms.uPixelRatio.value = pixelRatio;
+    },
     update(dt, elapsed) {
       mat.uniforms.uTime.value = elapsed;
       const snow = INTRO_VISUAL.snow;

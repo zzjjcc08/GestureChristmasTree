@@ -13,6 +13,7 @@ export function createAurora(scene) {
     uTime:{value:0},
     uFloor:{value:new THREE.Vector2(AURORA.floorHeight,AURORA.floorFeather)},
     uLowArc:{value:new THREE.Vector3(AURORA.lowArcDepth,AURORA.lowArcAngle,AURORA.lowArcWidth)},
+    uLowCurtain:{value:new THREE.Vector4(AURORA.lowCurtainAngle,AURORA.lowCurtainWidth,AURORA.lowCurtainHeight,AURORA.lowCurtainCorrection)},
     uHeight:{value:AURORA.baseHeight}, uRise:{value:AURORA.layerRise},
     uSpan:{value:AURORA.height}, uSway:{value:AURORA.sway},
     uLayers:{value:AURORA.layers}, uIntensity:{value:AURORA.intensity},
@@ -50,6 +51,7 @@ export function createAurora(scene) {
       uniform vec3 uHorizonHaze;
       uniform float uHorizonHazeStrength;
       uniform vec3 uLowArc;
+      uniform vec4 uLowCurtain;
       uniform vec2 uFloor;
       // Periodic angular noise keeps the all-around sky seam continuous.
       float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -104,6 +106,16 @@ export function createAurora(scene) {
             *(.25+.75*pow(.5+.5*cos(id*1.7),2.));
           shade=mix(shade,uViolet,min(.88,violetArc*uVioletMix*3.4));
           shade=mix(shade,uPink,min(.85,pinkArc*uPinkMix*3.4));
+          float lowerArc=2.*sin((angle-uLowCurtain.x)*.5);
+          float lowerRegion=(1.-smoothstep(uLowCurtain.y*.45,uLowCurtain.y,abs(lowerArc)))
+            *(1.-smoothstep(uLowCurtain.z*.45,uLowCurtain.z,p.y));
+          float lowerBand=1.-smoothstep(.04,.24,h);
+          float lowerHue=.5+.5*sin(angle*3.1+.35-t*.025);
+          vec3 lowerShade=mix(uBlue,uViolet,smoothstep(.08,.7,lowerHue));
+          lowerShade=mix(lowerShade,uPink,.7*smoothstep(.5,.95,lowerHue));
+          float shadeLuma=dot(shade,vec3(.2126,.7152,.0722));
+          lowerShade*=shadeLuma/max(.001,dot(lowerShade,vec3(.2126,.7152,.0722)));
+          shade=mix(shade,lowerShade,lowerRegion*lowerBand*.9);
           vec3 light=shade*(body+band*uRim*(.40+.60*fine));
           light+=uMint*exp(-abs(h)*20.)*.025;
           float envelope=1.-smoothstep(.65,1.,h);
@@ -126,6 +138,14 @@ export function createAurora(scene) {
         float peak=max(light.r,max(light.g,light.b));
         // Compress all channels together to preserve hue at overlapping highlights.
         light/=1.+peak*uHighlight;
+        float lowArc=2.*sin((angle-uLowCurtain.x)*.5);
+        float lowMask=(1.-smoothstep(uLowCurtain.y*.45,uLowCurtain.y,abs(lowArc)))
+          *(1.-smoothstep(uLowCurtain.z*.45,uLowCurtain.z,p.y))*uLowCurtain.w;
+        float lowLuminance=dot(light,vec3(.2126,.7152,.0722));
+        float lowPeak=max(light.r,max(light.g,light.b));
+        float lowChroma=(lowPeak-min(light.r,min(light.g,light.b)))/max(.001,lowPeak);
+        float grayMask=lowMask*(1.-smoothstep(.2,.55,lowChroma));
+        light=max(vec3(0.),mix(vec3(lowLuminance),light,1.+grayMask*.8))*(1.-grayMask*.12);
         gl_FragColor=vec4(night+light,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

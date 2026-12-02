@@ -1,6 +1,53 @@
 # Third-party notices
 
+
+## Mobile particle framing and distant sky stability · 2026-12-03
+
+Reviewed official Three.js r160 [point sizing](https://github.com/mrdoob/three.js/blob/r160/src/renderers/shaders/ShaderLib/points.glsl.js), [WebGL background](https://github.com/mrdoob/three.js/blob/r160/src/renderers/webgl/WebGLBackground.js) and [curve implementation](https://github.com/mrdoob/three.js/blob/r160/src/extras/curves/CatmullRomCurve3.js), and Drei [Bounds](https://github.com/pmndrs/drei/blob/master/src/core/Bounds.tsx), all MIT. GitHub API counts at review: Three.js 120,079 stars / 2,538 subscribers; Drei 10,224 / 50. References inform perspective size attenuation, portrait fit and camera-translation cancellation for a far background. Responsive profiles, analytic arm curves and clock separation are project-authored; no source or dependency added. Existing Magic UI meteor references and licensing remain below.
+
+## Golden shower composition, arm curls and local aurora correction · 2026-12-03
+
+Continues the Magic UI Meteors (MIT) adaptation documented below, using the existing Three.js instanced mesh. Opening convoy composition derives from this project's existing Christmas-star entry velocity and camera sight line. Continuous intro scheduling, gold/champagne color tuning, radial arm-height curls and the hue-preserving low-chroma aurora mask are local adaptations; no additional package or third-party asset is introduced. Existing curve/galaxy and aurora source notices remain applicable. The temporary mint-color replacement was withdrawn after user feedback.
+
+## Straight meteor adaptation · 2026-12-03
+
+Adapted the linear translation and fading head/tail pattern from [Magic UI Meteors](https://github.com/magicuidesign/magicui/blob/main/apps/www/registry/magicui/meteors.tsx) and its [documented linear keyframes](https://github.com/magicuidesign/magicui/blob/main/apps/www/content/docs/components/meteors.mdx). GitHub API review: 23,821 stars / 50 subscribers; MIT. Official Three.js has 120,078 stars / 2,538 subscribers (MIT); focused meteor repositories were less popular. Magic UI's React component and CSS are not installed verbatim: the translation and gradient pattern are adapted into the existing world-space instanced shader; local horizon constraints, finite cue scheduling and intro synchronization are project integration. This is a stylized meteor effect, not an astronomical simulation.
+
+Magic UI license (retained for the adaptation):
+
+MIT License
+
+Copyright (c) Magic UI
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Sky flow and crown viewport composition · 2026-12-03
+
+Reviewed official Three.js [PerspectiveCamera](https://github.com/mrdoob/three.js/blob/dev/src/cameras/PerspectiveCamera.js) and [Vector3](https://github.com/mrdoob/three.js/blob/dev/src/math/Vector3.js) (MIT) for camera projection, aspect ratio, world/view transforms and projected-coordinate verification. The project uses its bundled r160 projection matrix and world transforms; no newer camera API, copied source or dependency is added. Full-lifetime sky altitude constraints and first-round firework anchors/clearance are project-authored. Random subsequent fireworks retain the existing effect implementation and its prior notices.
+
+## V-sign, spatial arm layout and long sky trails · 2026-12-02
+
+Reviewed the official [Three.js instanced billboard example](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_buffergeometry_instancing_billboards.html) (MIT) and [Drei Trail source](https://github.com/pmndrs/drei/blob/master/src/core/Trail.tsx) (MIT), particularly per-instance shader attributes, world-space trail positions and attenuation. GitHub API review returned 120,067 stars / 2,538 subscribers for Three.js and 10,224 / 50 for Drei; MediaPipe returned 37,990 / 530 (Apache-2.0). Focused meteor searches returned low-star demonstrations and did not establish a popular drop-in meteor package. Project-authored changes retain the existing Three.js and MediaPipe bundles; no Drei, React, meshline, copied source or new asset is added. Balanced spatial arm coordinates and V-sign classification use the current project's geometry and landmark pipeline.
+
 ## Music-driven intro · 2026-12-02
+
+An experimental reactivity preview reviewed the official [Three.js WebAudio visualizer](https://github.com/mrdoob/three.js/blob/dev/examples/webaudio_visualizer.html), MIT. At the user's request, visual music reactivity, its fixed-song envelope and generator, and per-frame frequency extraction were subsequently removed. Existing playback output/unlock and audio controls remain. No example source or new dependency is bundled. Background music and intro timing remain.
 
 Reviewed [Anime.js](https://github.com/juliangarnier/anime) (MIT; timeline/time seeking), [Howler.js](https://github.com/goldfire/howler.js) (MIT; media playback, seek and autoplay unlock) and [wavesurfer.js](https://github.com/katspaugh/wavesurfer.js) (BSD-3-Clause; waveform and Regions cue marking). GitHub API counts at review: 75,317 / 25,476 / 10,488 stars and 790 / 351 / 164 watchers respectively. The implementation uses native HTMLAudioElement and the existing animation sampler. The audio-clock adapter and monotonic interpolation are project-authored; no source from these libraries is copied or distributed, and no new browser dependency is added. Cue candidates were measured from the supplied audio's onset envelope; hardware output latency and perceptual musical emphasis still require listening on the target device.
 
@@ -177,3 +224,10 @@ SOFTWARE.
 ## Nebula inward-arm refinement · 2026-12-01
 
 The inward convergence, wider arm sampling and larger ambient points are original changes to the current BufferGeometry/ShaderMaterial implementation. They continue to use the previously documented MIT conceptual references; no external source code or dependency was added.
+
+## Pending gesture and distant-sky refinements · 2026-12-02
+
+Research checked the existing major upstream projects via GitHub API: [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache-2.0; 37,990 Stars / 530 subscribers at lookup) and [Three.js](https://github.com/mrdoob/three.js) (MIT; 120,056 Stars / 2,538 subscribers at lookup). Popularity is contextual, not a dependency-selection requirement.
+
+- MediaPipe [Hand Landmarker web documentation](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js) and its landmark output inform the existing hand tracking integration. The revised open-palm zoom latch, midpoint steering, fist-release guard and thumb classification are project implementations, with no new vision dependency.
+- Three.js [InstancedBufferGeometry](https://github.com/mrdoob/three.js/blob/r160/src/core/InstancedBufferGeometry.js) and [custom particle attributes example](https://github.com/mrdoob/three.js/blob/r160/examples/webgl_buffergeometry_custom_attributes_particles.html) inform batched rendering. `sky-meteors.js` spherical trajectories, procedural streak shading, and the shared nebula distribution refinements are original project code. No external visual assets, effect source code or additional library were imported.

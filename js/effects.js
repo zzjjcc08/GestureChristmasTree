@@ -1,6 +1,7 @@
 // 星钻圣诞树 · 领航星碎钻火花、天降钻石银河雨、地起极光星潮升空、超大三层冰蓝碎钻烟花与许愿星
 import * as THREE from 'three';
 import { createReferenceEffects } from './reference-effects.js';
+import { createSkyMeteors } from './sky-meteors.js';
 import { TREE_BASE_Y, TREE_HEIGHT, TREE_BASE_R, THEMES, INTRO_VISUAL, STAR_STYLE, TREE_STYLE } from './config.js';
 
 const GEM_SPARK_VERT = `
@@ -226,21 +227,10 @@ export function createStarEffects(root, scene, starTex) {
   }
 
   // 2. 单指左滑：天降「碎钻银河流星雨」（星沙长尾）
-  const METEOR_COUNT = 26;
-  const meteors = Array.from({ length: METEOR_COUNT }, () => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, active: false, wait: 0 }));
   const rainPool = createSparkPool(scene, 3600, dpr);
-  let rainRemaining = 0;
-
-  function respawnMeteor(m, staggered = false) {
-    m.x = -8 + Math.random() * 34; m.y = 14 + Math.random() * 14; m.z = -14 + Math.random() * 22;
-    const sp = 0.72 + Math.random() * 0.55;
-    m.vx = -6.2 * sp; m.vy = -8.6 * sp;
-    m.wait = staggered ? Math.random() * 2.4 : Math.random() * 0.5;
-    m.active = true;
-  }
+  const skyMeteors = createSkyMeteors(scene);
   function triggerDiamondRain(duration = 8.0) {
-    rainRemaining = Math.max(rainRemaining, duration);
-    meteors.forEach((m) => { if (!m.active) respawnMeteor(m, true); });
+    skyMeteors.trigger(duration);
   }
 
   // 3. 单指右滑：地起「极光星潮升空」（24 股璀璨极光碎钻螺旋扶摇直上夜空，与左滑天地对偶！）
@@ -286,41 +276,12 @@ export function createStarEffects(root, scene, starTex) {
     wishMeteors.push({ mesh: sp, t: 0 });
   }
 
-  function updateTransients(dt, elapsed, leadDelta = dt, leadTime = elapsed) {
+  function updateTransients(dt, elapsed, leadDelta = dt, leadTime = elapsed, skyTime = elapsed, camera = null) {
     if (leadDelta > 0) leadPool.step(leadDelta, leadTime, 1.45, 0.975);
     rainPool.step(dt, elapsed, 0.55, 0.968);
 
     // 推动天降碎钻银河流星雨
-    if (rainRemaining > 0) rainRemaining = Math.max(0, rainRemaining - dt);
-    const rainColors = THEMES[activeThemeKey].treeColors;
-    for (let i = 0; i < METEOR_COUNT; i++) {
-      const m = meteors[i];
-      if (!m.active) continue;
-      if (m.wait > 0) { m.wait -= dt; continue; }
-      const px = m.x, py = m.y, pz = m.z;
-      m.x += m.vx * dt; m.y += m.vy * dt;
-      rainPool.spawnOne(m.x, m.y, m.z, m.vx * 0.08, m.vy * 0.08, 0, '#ffffff', 7.6, 0.16);
-      for (let s = 0; s < 4; s++) {
-        const f = s / 4;
-        rainPool.spawnOne(
-          px + (m.x - px) * f + (Math.random() - 0.5) * 0.14,
-          py + (m.y - py) * f + (Math.random() - 0.5) * 0.14,
-          pz + (Math.random() - 0.5) * 0.14,
-          (Math.random() - 0.5) * 0.9, 0.25 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9,
-          rainColors[Math.floor(Math.random() * rainColors.length)], 1.7 + Math.random() * 3.1, 0.7 + Math.random() * 0.85
-        );
-      }
-      if (m.y <= TREE_BASE_Y) {
-        if (Math.hypot(m.x, m.z) < 23) {
-          for (let k = 0; k < 8; k++) {
-            const ang = Math.random() * Math.PI * 2, spd = 0.6 + Math.random() * 1.4;
-            rainPool.spawnOne(m.x, TREE_BASE_Y + 0.08, m.z, Math.cos(ang) * spd, 1.0 + Math.random() * 1.5, Math.sin(ang) * spd, rainColors[k % rainColors.length], 2.0 + Math.random() * 2.8, 0.55 + Math.random() * 0.5);
-          }
-        }
-        if (rainRemaining > 0) respawnMeteor(m, false);
-        else m.active = false;
-      }
-    }
+    skyMeteors.update(skyTime, leadTime, camera);
 
     // 推动地起极光星潮升空（由银河底螺旋飞舞扶摇直上夜空）
     if (auroraRemaining > 0) auroraRemaining = Math.max(0, auroraRemaining - dt);
@@ -365,10 +326,9 @@ export function createStarEffects(root, scene, starTex) {
     }
   }
 
-  function resetIntroEffects() {
+  function resetIntroEffects(meteorUntil = 0) {
     resetTrail(); rainPool.clear(); referenceEffects.reset();
-    rainRemaining = 0; auroraRemaining = 0;
-    meteors.forEach((m) => { m.active = false; });
+    auroraRemaining = 0; skyMeteors.reset(meteorUntil);
     streams.forEach((st) => { st.active = false; });
   }
 
@@ -378,7 +338,7 @@ export function createStarEffects(root, scene, starTex) {
   }
 
   return {
-    resetTrail, resetIntroEffects, updateLeadStar, emitSparkBurst, referenceEffects,
+    resetTrail, resetIntroEffects, updateLeadStar, emitSparkBurst, referenceEffects, skyMeteors,
     triggerDiamondRain, triggerAuroraRise, spawnFirework, launchWishStar,
     updateTransients, setEffectTheme,
   };

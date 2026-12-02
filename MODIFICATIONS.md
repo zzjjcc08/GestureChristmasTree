@@ -1,3 +1,82 @@
+## 2026-12-03 · Mobile framing, fine snow, spatial arms and stable sky motion
+
+- Revision `mobile-space-sky-20261203a`: adds a shared mobile viewport profile, portrait tree dolly blended through the intro, smaller/dimmer tree and veil points, reduced white mixing, and smaller landscape snow caps. Recomputes on rotation; desktop profile remains unchanged.
+- Makes the middle nebula arm visibly nonplanar with a shared vertical arc and upward sweep. Keeps 120-degree spacing, equal vertical intervals, smooth middle/tails and central clearance; upper outer arm descends and lower outer arm rises.
+- Separates meteor physics from the main star's retimed intro clock; uses raw audio seconds, preserves pause/replay and finite crown cues, and compensates camera translation like a far sky background. Opening tails alone gain 14%.
+- Verified four viewports including DPR3 phone portrait/landscape, orientation round-trip, intro/ready continuity, constant meteor speed through retiming, translated-camera projection invariance, and numerical/visual top/side arm layout. No physical phone test.
+
+## 2026-12-03 · Golden opening shower, curved arm bodies and hue-preserving aurora correction (local)
+
+- Updates the user's timing requirement: meteors continue from opening until crown, followed by a finite crown cue, then stop. An opening convoy uses the existing star's entry direction and a distant center on its initial sight line, without changing the approved star/camera/music trajectory. Other slots keep the surrounding sky populated.
+- Adds a 42% gold mix (65% in the opening convoy), warm heads, tapered tails and a slightly longer 0.18–0.30-second trail. Keeps brief linear flights, synchronized freeze/replay and manual eight-second rain.
+- Curves the full nebula arm height profile through the middle into the tail. Upper body bends down, lower body bends up; a shared gentle lift keeps the middle arm flowing. Preserves 120-degree horizontal spacing, equal vertical separation at each radius, inward tips, central gap and ambient stars.
+- Withdraws the overly green local aurora tint. Reuses the existing blue/violet/pink palette along the affected lower curtain, with smooth transitions and luminance normalization to match the other curtains. Retains the masked low-chroma correction; upper and unmasked regions remain unchanged.
+- Revision: `pink-aurora-shower-20261202g`. External browser/numeric checks cover convoy direction, gold mix, intro lifetime, quiet intervals, replay/freeze, four viewport sizes, curved middle/tails and all prior arm spacing invariants. Diagnostic top/side and aurora comparison screenshots generated; no physical phone validation.
+
+## 2026-12-03 · Straight shooting stars with finite intro/crown cues (local)
+
+- Adapts Magic UI Meteors' linear travel and fading head/tail pattern to the existing world-space instanced mesh. Replaces angular paths with origin + velocity * time and camera-facing width. Reduces the strip from 32 subdivisions to one; retains existing instance budgets and sky/horizon constraints.
+- Flights last 0.75–1.30 seconds with 0.10–0.19-second tails. No automatic continuous respawn: one finite cue accompanies the opening aurora, another accompanies the crown burst. Manual rain still runs for its requested duration. Meteor time follows the synchronized reference clock and resets on replay.
+- Unified entry/29-module revision `straight-meteors-20261203d`. Browser checks cover opening/crown presence and subsequent quiet intervals, straight projected paths, distant placement, lifetime altitude, four-azimuth/three-pitch coverage and first-round fireworks at four viewport sizes. Physical phones remain untested.
+
+## 2026-12-03 · Full-sky meteor height coverage (local)
+
+- Replaces the narrow 0.40–0.56 elevation band with low/middle/high bands spanning 0.40–1.24 radians, weighted 50/30/20. Each band independently distributes longitudes with golden-angle slots around the full sky.
+- Keeps the same instance budgets, short tails, coherent direction, lifetime altitude limits, opening music cues and crown fireworks. Entry and all 29 module revisions: `wide-sky-20261203c`.
+- Extended browser projection checks cover four azimuths and three pitches on desktop and simulated mobile, with at least two lifetime paths visible in each view. Existing four-viewport crown/altitude checks also pass; no runtime errors. Physical phones are untested.
+
+## 2026-12-03 · Coherent sky flow and visible first-round crown fireworks (local)
+
+- Replaces descending great-circle flights with same-direction high-altitude sweeps. Spawn elevations account for full lifetime; every flight ends above 0.35 radians, with a separate 0.30–0.35 horizon fade. Keeps short tails, distant world placement and density budgets.
+- Places the first three synchronized crown fireworks at fixed viewport anchors using the current crown-frame camera. Frustum clearance limits expansion scale for portrait and landscape; positions remain fixed in world space after launch. Later automatic/manual fireworks retain random world distribution.
+- Moves crown dispatch after camera update, preserving the original crown timestamp and music cue. Unified entry/import-map revision: `sky-flow-crown-20261203b`.
+- `../winter-concepts/verify-sky-crown.mjs` passes at 1440×900, 390×844, 320×640 and 844×390: fixed projected centers, all live sampled first-round sparks in view through 5.8 seconds, later independent bursts, same-direction sky paths and minimum full-lifetime altitude. Browser errors: none. Physical-device validation is not claimed.
+
+## 2026-12-02 · Victory ring, evenly spaced arms and longer sky meteors (local)
+
+- Replaces thumb-up ring selection with index/middle V-sign without thumb-position thresholds. V-sign no longer launches fireworks; right swipe and button retain that action. Two-open-palm zoom, steering, fist exit and input isolation remain.
+- Uses a common arm heading plus exact 120-degree offsets, a common inner horizontal radius and equally spaced vertical levels at every sampled radius. Tip tangents still point inward and ambient stars remain.
+- After visual feedback, shortens sky tails from 1.1–1.9 to 0.45–0.8 seconds while retaining full 3.6–5.4 second flights. Head and tail share one great-circle sampler instead of separate longitude/latitude advances. Lowers spawn elevations to the visible sky above the mountains. Increases ambient slots to 60/38 and event slots to 144/88 for desktop/mobile; keeps one instanced sky mesh.
+- Entry/import-map revision: `balanced-sky-victory-20261202b`. Music timing and removal of audio-driven visual motion remain.
+- Verified synthetic gestures and controller lifecycle, exact arm heading/height intervals across radii, inward tangents, central gap and ambient stars. Captured top/side orthographic views with test-only colored centerlines and desktop/390px sky previews using `../winter-concepts/verify-balanced-sky.mjs`. Native music playback, pause/resume/replay, full intro cues and four shapes also pass. No physical camera/phone validation is claimed.
+
+## 2026-12-02 · Complete pending gesture, sky meteor and nebula requests (local preview)
+
+- Final cache revision: `gestures-sky-arms-20261202b` for all 29 local modules and entry. Gesture input/controller checks, inward arm/gap/ambient-star invariants, desktop/portrait sky geometry and shape transitions, original music cue regression, and cache-enabled actual-MP3 pause/resume screenshot checks pass. No real camera or physical phone validation is claimed. The latest screenshots and reports are in `../winter-concepts/`.
+
+- Replaces obsolete two-fist zoom with latched two-open-palm zoom and centroid yaw/pitch steering. Stable double fists exit, freeze the current view and require fist release before shape actions resume. Other poses, photos, swipes and hand loss cannot trigger shape/effect actions during zoom; reacquisition rebases the movement anchors. A raised thumb replaces the awkward three-finger ring pose. Existing gesture-mode auto-spin suppression remains.
+- Replaces near-tree falling meteor rain with `sky-meteors.js`: fixed world-space streaks at radius103, continuous thin fading tails, one instanced draw and ambient/dense desktop/mobile budgets. The rain button/swipe now intensifies the distant sky. Removes the old near-tree spawner and ground impacts; the opening lead star is unchanged.
+- Refines shared nebula arm headings, tip elevations and inner gaps, opening the upper-arm spacing and relocating the lower arm. Smooth taper, a narrower particulate core and diffuse outer sampling improve boundaries without solid morph ribbons. Preserves ambient stars and bidirectional shape transitions. Parameters live in `GESTURE_CONTROL`, `SKY_METEORS`, `NEBULA_STYLE`.
+- GitHub research rechecked MediaPipe and Three.js repository popularity, licenses and official handedness/landmark documentation. Uses existing dependencies; new state/trajectory/distribution logic is original. See `THIRD_PARTY_NOTICES.md`. Changes remain local and unpublished.
+
+## 2026-12-02 · Local preview: remove music reactivity at user request
+
+- Versions the entry and all 28 local modules together in the import map (`no-audio-visual-20261202`), so a fresh page URL cannot silently reuse old unversioned scene/shader modules. Cache in the user's existing tab remains a suspected cause, not a directly confirmed diagnosis. A cache-enabled Edge regression uses the real MP3 and both playback controls: fixed-scene screenshots before/after pause/resume show no visual response (mobile pixels match; desktop permits sparse one-level GPU rounding), no spectrum reads, unit tree scale and normal music rate. Phone coverage is viewport/DPR emulation.
+
+- Removes audio-driven tree/ornament/spiral scaling, star pulsing and tree shader gain. Removes music-driven displacement, size and whitening from the ground galaxy; its authored time-based ripple and rotation remain.
+- Removes the fixed-song envelope, generator and per-frame spectrum work. The earlier removal of the playback graph and external audio buttons exceeded the user's requested scope and has been reverted: existing AudioContext output/unlock and audio controls remain, with no music signal driving the visual shaders. The approved intro clock, pause, replay and autoplay-block handling remain.
+- Fixes indefinite disabled loading when the native play promise or buffering never completes. After 8 seconds, playback pauses into a retryable `stalled` state; retry reloads the source while preserving the captured playhead. Separates scene preparation from music loading in the UI and offers reload on scene initialization failure. Regression checks cover actual MP3 playback, pause/resume/replay, blocked autoplay, deterministic intro cues, unit tree scale during playback, and an injected never-resolving first play followed by successful user retry. The specific cause inside the user's existing Edge tab was not directly inspected.
+- The reactivity sections below describe superseded experiments. This preview remains local and unpublished.
+
+## 2026-12-02 · Superseded experiment: varying music pulse and coherent tree motion
+
+- Fixes the remaining desktop symptom: the previous raw loudness sum frequently saturated at beat=1.1, producing sustained gain rather than musical variation. Nonzero analyser output alone was an insufficient acceptance check.
+- Adds a compact 20Hz bass/mid/treble/attack envelope derived from the existing analysis of the supplied recording. `js/music-envelope.js` samples actual HTMLAudioElement.currentTime, so the fixed song responds on its first playback even while WebAudio activation is deferred. Pause, buffering and seeking decay toward rest; looping uses the media's wrapped playhead. This detects energy attacks, not semantic musical beats or choruses. `tools/build-music-envelope.mjs` regenerates the module from the existing external analysis JSON; replacing the song requires replacing this data too. Runtime sampling allocates no per-frame arrays and adds no library or audio decoding workload.
+- Keeps tree brightness gain at 0.2 and adds coherent, base-anchored breathing to the tree, ornaments, spiral and main star: up to 3.5% radial / 1.2% vertical motion. It fades in over 0.8 seconds after the intro and fades out with tree-to-other-shape blends. Intro trajectories retain unit scale. Settings: `MUSIC_VISUAL.treeBeatGain`, `treePulseRadius`, `treePulseHeight` in `js/config.js`.
+- Native Edge automatic playback checks now sample changing rhythm and actual tree scale over several seconds after the opening, plus pause/rest/resume and deferred WebAudio activation. Desktop and 390px/DPR3 simulated portrait show beat ranges of approximately 0.95 and radial variation of approximately 3.3%; paused scale returns to 1. Timeline, blocked playback and shape regressions pass. No physical-phone validation is claimed. These edits remain local and unpublished.
+
+## 2026-12-02 · Local preview: first-play music response and quieter snowfall
+
+- Initializes the audio context on the initial soundtrack attempt and attaches its analyser whenever the context is running. If context activation is deferred, native playback continues and the next pointer/key activation connects analysis without restarting the song or intro. Only a suspended context that already carries the media source pauses playback. The media element keeps a single source and analyser through pause, replay and subsequent activation.
+- Adds `MUSIC_VISUAL.treeBeatGain = 0.2`, applied to tree sand, foliage and the star's existing beat response. Baseline exposure, bloom and intro cues remain unchanged. Other audio bands retain their original range for the surrounding galaxy sea.
+- Reduces middle-distance flake size by 25% and near size by 35%; opacity becomes 0.51 / 0.75 / 0.40 for far / middle / near layers. Snow size limits are 14 / 20 CSS pixels on desktop and 10 / 14 below 768px, scaled once by pixel ratio. World fall speed, spatial distribution and impact snow remain unchanged.
+- Validation: numerical timeline checks and desktop/portrait browser playback, blocked-autoplay, pause, replay and full-animation checks. Additional real-media tests verify analyser connection and nonzero beat on the first automatic playback and after the complete opening. References remain the native audio/Howler unlock concepts already listed in THIRD_PARTY_NOTICES.md (MIT); no dependency is added. These changes remain a local preview.
+
+## 2026-12-02 · Local preview: shorter sky opening and distinct ground-vortex cues
+
+- Updates `INTRO_MUSIC` to entry 1.800 s, contact 7.727 s, ground-vortex start 8.189 s, ground-vortex build 8.810 s, ascent 9.121 s, crown 17.620 s and ready 19.420 s. These replace the music timings in the earlier section below. The recording remains at normal speed and every authored animation phase remains present.
+- Adds `vortexStart` and `vortexBuild` to the shared intro boundaries. Music cues map to the existing contact-relative vortex motion, preserving the continuous splash-to-spiral transition. The build marker advances 64% from vortex start toward ascent; it does not claim the vortex has finished at that moment. Ascent, camera, particles and crown effects retain their shared clock. This revision is a local preview pending user review.
+
 ## 2026-12-02 · Music-driven intro with variable animation speed
 
 - Adds the user-provided 松下優也 / Yuya Matsushita recording of Mr. “Broken Heart” as a 192 kbps MP3 playback copy (218.383673 seconds, approximately 5.24 MB). The song starts at zero and stays at playbackRate=1. The complete authored animation is preserved from time zero, including the aurora/snow opening and the offscreen meteor entry.
