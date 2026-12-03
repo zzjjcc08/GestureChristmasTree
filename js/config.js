@@ -191,9 +191,10 @@ export const AURORA = {
 };
 
 export const SKY_METEORS = {
-  radius: 103, count: 144, mobileCount: 88, ambientCount: 60, mobileAmbientCount: 38,
-  elevationBands: [[0.4, 0.58], [0.58, 0.88], [0.88, 1.24]],
-  elevationPattern: [0, 1, 0, 2, 0, 1, 0, 2, 0, 1], minimumElevation: 0.3, horizonFade: 0.05,
+  radius: 103, distanceScale: 64, count: 144, mobileCount: 88, ambientCount: 60, mobileAmbientCount: 38,
+  elevationBands: [[0.28, 0.48], [0.48, 0.78], [0.78, 1.14]],
+  elevationPattern: [0, 1, 0, 2, 0, 1, 0, 2, 0, 1], minimumElevation: 0.2, horizonFade: 0.04,
+  screenFloor: 0.1, screenFade: 0.16,
   duration: [0.75, 1.3], tailSeconds: [0.18, 0.3],
   speed: [34, 52], descent: [13, 22], width: [0.18, 0.3],
   openingWindow: 0.6, crownWindow: 1, introWait: [0.3, 1.3], burstWait: [0.08, 0.55], opacity: 0.95,

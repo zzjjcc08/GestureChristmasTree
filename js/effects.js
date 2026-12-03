@@ -276,12 +276,12 @@ export function createStarEffects(root, scene, starTex) {
     wishMeteors.push({ mesh: sp, t: 0 });
   }
 
-  function updateTransients(dt, elapsed, leadDelta = dt, leadTime = elapsed, skyTime = elapsed, camera = null) {
+  function updateTransients(dt, elapsed, leadDelta = dt, leadTime = elapsed, skyTime = elapsed) {
     if (leadDelta > 0) leadPool.step(leadDelta, leadTime, 1.45, 0.975);
     rainPool.step(dt, elapsed, 0.55, 0.968);
 
     // 推动天降碎钻银河流星雨
-    skyMeteors.update(skyTime, leadTime, camera);
+    skyMeteors.update(skyTime, leadTime);
 
     // 推动地起极光星潮升空（由银河底螺旋飞舞扶摇直上夜空）
     if (auroraRemaining > 0) auroraRemaining = Math.max(0, auroraRemaining - dt);

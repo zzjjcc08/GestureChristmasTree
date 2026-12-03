@@ -1,5 +1,9 @@
 # Third-party notices
 
+## Fixed distant meteor sky · 2026-12-03
+
+Rechecked the official Three.js [background implementation](https://github.com/mrdoob/three.js/blob/r160/src/renderers/webgl/WebGLBackground.js) and [cube background vertex shader](https://github.com/mrdoob/three.js/blob/r160/src/renderers/shaders/ShaderLib/cube.glsl.js), MIT. GitHub API review: 120,132 stars / 2,539 subscribers. Background depth projection informs rendering a fixed distant layer beyond the foreground far plane. Meteor world coordinates, uniform distance/velocity/width scaling, whole-lifetime altitude constraints and the soft lower-viewport visibility limit are project-authored; no external code, asset or browser dependency is added. This supersedes the earlier camera-translation-following meteor layer; aurora geometry is unchanged.
+
 ## Static Pages publishing · 2026-12-03
 
 Uses the official GitHub [static site workflow](https://github.com/actions/starter-workflows/blob/main/pages/static.yml) pattern with [checkout](https://github.com/actions/checkout), [configure-pages](https://github.com/actions/configure-pages), [upload-pages-artifact](https://github.com/actions/upload-pages-artifact) and [deploy-pages](https://github.com/actions/deploy-pages), all MIT and executed only in CI. References are pinned to reviewed release commits. This replaces the legacy Jekyll Docker build after a registry download failure; no browser dependency is added.

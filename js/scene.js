@@ -613,7 +613,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     riseTrail.update(introFrame,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     aurora.update(introFrame);
-    effects.updateTransients(dt, elapsed, introDelta, introTime, skyTime, camera);
+    effects.updateTransients(dt, elapsed, introDelta, introTime, skyTime);
     effects.referenceEffects.update(referenceTime,
       renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)), activeShape === 'tree');
     composer.render();

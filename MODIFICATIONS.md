@@ -1,3 +1,11 @@
+## 2026-12-03 · Fixed distant meteors restricted to middle/high sky
+
+- Revision `fixed-distant-sky-20261203b`: removes per-frame camera-follow translation. The sky mesh keeps an identity world transform; meteor positions, velocities and widths are scaled together by 64 about a fixed sky anchor, preserving angular streak size/speed with substantially less translation parallax.
+- Uses far-background clip depth without expanding the foreground far plane. Camera yaw/pitch continue to reveal the fixed sky naturally, rather than holding meteors at screen coordinates.
+- Applies the altitude guard to opening convoy trajectories as well as ordinary sky flights. Both endpoints guarantee the whole straight path remains at least .24 radians above the fixed sky anchor's horizon. Soft fragment visibility limits keep streaks out of the lower viewport without moving their positions.
+- Four-viewport browser checks pass: identity world matrix during descent, 64-fold parallax reduction, natural rotation, full-lifetime altitude, actual shader upper/lower pixel coverage, original-rate clock, pause/resume/replay and finite crown shower. Screenshots inspected; physical phones untested.
+- Preserves approved main-star/music cues, meteor count, gold/cool mix, opening tail length, mobile particles, spatial galaxy arms and aurora.
+
 ## 2026-12-03 · Mobile framing, fine snow, spatial arms and stable sky motion
 
 - Publishes the static directory through the official GitHub Pages artifact workflow. The previous legacy job failed before checkout while pulling its unneeded Jekyll Docker image from GHCR; the static workflow removes that dependency and pins reviewed official action revisions.
