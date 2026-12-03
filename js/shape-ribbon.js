@@ -143,8 +143,7 @@ export function createShapeRibbon(root) {
         float layerGain = weights.x + weights.y*${settings.ringDustGain.toFixed(6)}*ringFacing + weights.z*${NEBULA_STYLE.dustGain.toFixed(6)} + weights.w*0.8;
         float glint = pow(max(0.0,sin(uTime*1.6+aSeed*85.0)),18.0)*step(${(1-settings.glintFraction).toFixed(6)},aSeed);
         vAlpha = dustPresence*layerGain*${settings.dustOpacity.toFixed(6)}*flicker*proximity*reveal*nebulaTipFade(aNebula);
-        vec3 nebulaColor = mix(aColor, mix(vec3(0.34,0.53,0.95),vec3(0.62,0.42,0.85),aSeed),0.24);
-        vColor = mix(aColor,nebulaColor,uNebulaBlend) * (1.05 + ${settings.glintGain.toFixed(6)} * glint);
+        vColor = aColor * (1.05 + ${settings.glintGain.toFixed(6)} * glint);
       }`,
     fragmentShader: `varying vec3 vColor; varying float vAlpha;
       void main(){vec2 offset=gl_PointCoord-0.5;float radius=dot(offset,offset);
@@ -164,6 +163,17 @@ export function createShapeRibbon(root) {
   root.add(auxMesh);
   return {
     curve, geometry, material, mesh, auxGeometry, auxMaterial, auxMesh,
+    setTheme(theme) {
+      uniforms.uColor.value.set(theme.ribbonColor);
+      auxMaterial.color.set(theme.accent);
+      palette.forEach((color, index) => color.set(theme.dustColors[index]));
+      const colors = dustGeometry.attributes.aColor;
+      for (let index = 0; index < count; index++) {
+        const color = palette[index % 10 < 6 ? 0 : index % 10 < 9 ? 1 : 2];
+        colors.setXYZ(index, color.r, color.g, color.b);
+      }
+      colors.needsUpdate = true;
+    },
     update({time,grow,ringBlend,nebulaBlend,galaxyBlend,pixelScale}) {
       uniforms.uTime.value=time;uniforms.uHead.value=grow;uniforms.uScale.value=pixelScale;
       uniforms.uRingBlend.value=ringBlend;uniforms.uNebulaBlend.value=nebulaBlend;uniforms.uGalaxyBlend.value=galaxyBlend;

@@ -149,7 +149,7 @@ export function createGossamerVeil(root) {
       veilMat.uniforms.uNebulaBlend.value = nebulaBlend;
       veilMat.uniforms.uGalaxyBlend.value = galaxyBlend;
     },
-    setTheme(th) { veilMat.uniforms.uColorA.value.set(TREE_STYLE.veilWhite); veilMat.uniforms.uColorB.value.set(TREE_STYLE.veilBlue); },
+    setTheme(th) { veilMat.uniforms.uColorA.value.set(th.veilColors[0]); veilMat.uniforms.uColorB.value.set(th.veilColors[1]); },
   };
 }
 

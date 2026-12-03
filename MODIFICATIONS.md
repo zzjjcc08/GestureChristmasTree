@@ -1,3 +1,12 @@
+## 2026-12-03 · Jewel themes, frosted controls and gentler sky motion
+
+- Revision `jewel-glass-sky-20261203c`: adds pine green, muted rose and champagne gold alongside default glacier blue. Foliage, sand, veil, ring core, orbital trail and galactic dust share the active palette; tinted highlights replace forced white/blue. Keeps the gold star and cool falling snow independent.
+- Unifies menu, control dock and bottom toolbar with translucent gradients, inner rim highlights, static blur/saturation and restrained shadows. Adds theme swatches, responsive layouts, focus/pressed/expanded states, and fallback/reduced-transparency surfaces without another runtime dependency.
+- Slows all sky meteor velocity components by 10%, extending lifetime and tail time inversely to retain path and physical tail length. Lowers the world elevation floor by about 1.15 degrees and the screen floor by 2% of viewport height, retaining fixed world coordinates, full-path altitude bounds and foreground depth occlusion. Uses a separate deterministic crown seed so earlier respawns cannot alter the finite crown shower's distribution.
+- Replaces the V-sign ring gesture with extended, joined index/middle fingers. Normalized lateral tip and DIP spacing distinguish the poses while allowing different finger lengths. Two-palm zoom, dual-fist exit and gesture isolation remain.
+- GitHub references and licenses are recorded in THIRD_PARTY_NOTICES.md; no imported UI framework, asset or runtime package is added.
+- Validation passes: 30 module syntax checks, gesture input/controller and music synchronization suites, six responsive UI sizes, and four sky viewports including finite crown visibility, independent cue randomness, unchanged spatial path/tail, fixed world transform and pause/replay. Physical camera recognition and handset performance are not measured.
+
 ## 2026-12-03 · Fixed distant meteors restricted to middle/high sky
 
 - Revision `fixed-distant-sky-20261203b`: removes per-frame camera-follow translation. The sky mesh keeps an identity world transform; meteor positions, velocities and widths are scaled together by 64 about a fixed sky anchor, preserving angular streak size/speed with substantially less translation parallax.

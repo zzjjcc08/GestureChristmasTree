@@ -18,6 +18,7 @@ export const TREE_SAND_VERT = `
   attribute float aAccent;
   uniform float uPixelRatio;
   uniform vec3 uParticleStyle;
+  uniform vec3 uRingCore;
   uniform float uGrow;
   uniform float uSweep;
   uniform float uPresence;
@@ -55,11 +56,10 @@ export const TREE_SAND_VERT = `
     float glint = pow(max(0.0, sin(uTime * (1.8 + aAccent * 2.7) + aPhase * 1.7)), 12.0);
     vFlash = clamp(glint * (0.45 + 0.9 * aAccent) + birthPop * 0.65 + sweepBand * 0.75, 0.0, 1.25);
     vFlash *= mix(1.0,${RING_STYLE.glintGain.toFixed(6)},uRingBlend);
-    vColor = mix(vColor, vColor * vec3(0.68,0.82,1.0),uRingBlend);
+    vColor *= mix(1.0,0.82,uRingBlend);
     vColor *= mix(1.0,${RING_STYLE.particleLightGain.toFixed(6)},uRingBlend);
     float coreParticle = 1.0 - step(${(RING_STYLE.coreRadius+0.5).toFixed(6)},length(aRing-vec3(0.0,${RING_STYLE.centerY.toFixed(6)},0.0)));
-    // Ice-blue globe highlights remain separate from the gold star at its center.
-    vColor = mix(vColor, vec3(0.46,0.74,1.0),uRingBlend*coreParticle*0.55);
+    vColor = mix(vColor, uRingCore,uRingBlend*coreParticle*0.55);
     float orbitGlint = pow(max(0.0,sin(atan(pos.z,pos.x)*7.0+length(pos.xz)*1.4-uTime*0.8)),24.0);
     vFlash += orbitGlint * uRingBlend * (1.0-coreParticle) * step(0.82,aAccent) * 0.35;
     // uSand：成树时让普通碎钻退到枝叶之后，只留亮钻和闪光抢眼
@@ -80,6 +80,7 @@ export const TREE_SAND_VERT = `
 
 export const TREE_SAND_FRAG = `
   uniform vec3 uParticleStyle;
+  uniform vec3 uHighlight;
   varying vec3 vColor;
   varying float vAlpha;
   varying float vAccent;
@@ -99,8 +100,8 @@ export const TREE_SAND_FRAG = `
 
     float shape = clamp(core + rays * 0.96, 0.0, 1.0);
     // 柔和淡雅高光钻色（比上版柔化约 20% 饱和度，保持璀璨亮度）
-    vec3 tint = mix(vColor * vec3(0.7,0.86,1.0), vColor, uParticleStyle.z);
-    vec3 col = mix(tint, vec3(1.0), clamp(core * 0.24 + vFlash * 0.28, 0.0, 0.58)*uParticleStyle.z);
+    vec3 tint = vColor * mix(0.83, 1.0, uParticleStyle.z);
+    vec3 col = mix(tint, uHighlight, clamp(core * 0.24 + vFlash * 0.28, 0.0, 0.58)*uParticleStyle.z);
     col *= (1.04 + 0.38 * vFlash);
     gl_FragColor = vec4(col, shape * vAlpha);
   }

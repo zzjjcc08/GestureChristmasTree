@@ -9,7 +9,7 @@ export function createSkyMeteors(scene) {
   const count = mobile ? settings.mobileCount : settings.count;
   const ambientCount = mobile ? settings.mobileAmbientCount : settings.ambientCount;
   const random = seededRandom(20261202);
-  const between = range => range[0] + random() * (range[1] - range[0]);
+  const between = (range, randomSource = random) => range[0] + randomSource() * (range[1] - range[0]);
   const openingEye = new THREE.Vector3(...sampleIntro(0).cameraPosition);
   const openingRay = new THREE.Vector3(...starPositionAt(INTRO_CONFIG.entry.start + 0.8)).sub(openingEye);
   const openingCenter = openingRay.clone().multiplyScalar(settings.openingDepth).add(openingEye);
@@ -101,13 +101,13 @@ export function createSkyMeteors(scene) {
   mesh.frustumCulled = false;
   scene.add(mesh);
   let burstUntil = 0, previousTime = 0, introUntil = 0;
-  function spawn(index, start, introTime = start) {
+  function spawn(index, start, introTime = start, randomSource = random) {
     const offset = index * 3;
-    const duration = between(settings.duration), descent = between(settings.descent);
+    const duration = between(settings.duration, randomSource) / settings.velocityScale, descent = between(settings.descent, randomSource);
     const band = settings.elevationPattern[index % settings.elevationPattern.length];
-    const elevation = between(settings.elevationBands[band]);
-    const longitude = (bandSlots[index] * 2.399963229728653 + band * Math.PI * 2 / 3 + random() * 0.45) % (Math.PI * 2);
-    const speed = between(settings.speed);
+    const elevation = between(settings.elevationBands[band], randomSource);
+    const longitude = (bandSlots[index] * 2.399963229728653 + band * Math.PI * 2 / 3 + randomSource() * 0.45) % (Math.PI * 2);
+    const speed = between(settings.speed, randomSource);
     const horizontalRadius = settings.radius * Math.cos(elevation);
     spawnOrigin.set(Math.sin(longitude) * horizontalRadius, settings.radius * Math.sin(elevation), -Math.cos(longitude) * horizontalRadius).add(openingEye);
     spawnVelocity.set(-Math.cos(longitude) * speed, -descent, -Math.sin(longitude) * speed);
@@ -115,11 +115,12 @@ export function createSkyMeteors(scene) {
     const opening = openingPhase && index < ambientCount * settings.openingFraction;
     if (opening) {
       openingPoint.copy(openingCenter)
-        .addScaledVector(openingRight, (random() * 2 - 1) * settings.openingSpread[0])
-        .addScaledVector(openingUp, (random() * 2 - 1) * settings.openingSpread[1]);
+        .addScaledVector(openingRight, (randomSource() * 2 - 1) * settings.openingSpread[0])
+        .addScaledVector(openingUp, (randomSource() * 2 - 1) * settings.openingSpread[1]);
       spawnOrigin.copy(openingPoint);
       spawnVelocity.copy(openingVelocity).multiplyScalar(speed);
     }
+    spawnVelocity.multiplyScalar(settings.velocityScale);
     endOffset.copy(spawnOrigin).sub(openingEye).addScaledVector(spawnVelocity, duration);
     const floorSlope = Math.tan(settings.minimumElevation + settings.horizonFade);
     const startRadius = Math.hypot(spawnOrigin.x-openingEye.x, spawnOrigin.z-openingEye.z);
@@ -128,9 +129,9 @@ export function createSkyMeteors(scene) {
     spawnOrigin.y = Math.max(spawnOrigin.y, openingEye.y + minimumStartHeight);
     spawnOrigin.sub(openingEye).multiplyScalar(settings.distanceScale).add(openingEye).toArray(origins, offset);
     spawnVelocity.multiplyScalar(settings.distanceScale).toArray(velocities, offset);
-    timing.set([start, duration, between(settings.tailSeconds) * (openingPhase ? settings.openingTailScale : 1)], offset);
-    const prominent = random() < 0.2;
-    styles.set([between(settings.width) * settings.distanceScale * (prominent ? 1.5 : 1), settings.opacity * (prominent ? 1 : 0.65 + random() * 0.25), random() < (opening ? settings.openingGoldFraction : settings.goldFraction) ? 1 : 0], offset);
+    timing.set([start, duration, between(settings.tailSeconds, randomSource) * (openingPhase ? settings.openingTailScale : 1) / settings.velocityScale], offset);
+    const prominent = randomSource() < 0.2;
+    styles.set([between(settings.width, randomSource) * settings.distanceScale * (prominent ? 1.5 : 1), settings.opacity * (prominent ? 1 : 0.65 + randomSource() * 0.25), randomSource() < (opening ? settings.openingGoldFraction : settings.goldFraction) ? 1 : 0], offset);
   }
   function dirty() {
     for (const name of ['aOrigin', 'aVelocity', 'aTiming', 'aStyle']) geometry.attributes[name].needsUpdate = true;
@@ -148,7 +149,8 @@ export function createSkyMeteors(scene) {
     reset,
     cue(time, window = settings.crownWindow) {
       introUntil = Math.min(introUntil, time);
-      for (let index = 0; index < ambientCount; index++) spawn(index, time + random() * window, Infinity);
+      const crownRandom = seededRandom(settings.crownSeed);
+      for (let index = 0; index < ambientCount; index++) spawn(index, time + crownRandom() * window, Infinity, crownRandom);
       dirty();
     },
     trigger(duration = 8) {

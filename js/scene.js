@@ -128,7 +128,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
 
   const treeMat = new THREE.ShaderMaterial({
     vertexShader: TREE_SAND_VERT, fragmentShader: TREE_SAND_FRAG,
-    uniforms: { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uPixelRatio: { value: dpr }, uParticleStyle: { value: new THREE.Vector3(1,1,1) }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uSand: { value: 1 }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } },
+    uniforms: { ...SHAPE_UNIFORMS, uTime: { value: 0 }, uPixelRatio: { value: dpr }, uParticleStyle: { value: new THREE.Vector3(1,1,1) }, uRingCore: { value: new THREE.Color() }, uHighlight: { value: new THREE.Color() }, uGrow: { value: 0 }, uSweep: { value: 0 }, uPresence: { value: 0 }, uVortex: {value:0}, uTurn: {value:0}, uGround: {value: new THREE.Vector3(INTRO_VISUAL.impact.radius, INTRO_VISUAL.impact.arms, INTRO_VISUAL.impact.turns)}, uSand: { value: 1 }, uRingBlend: { value: 0 }, uNebulaBlend: { value: 0 }, uGalaxyBlend: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.NormalBlending, vertexColors: true,
   });
   const treePoints = new THREE.Points(treeGeo, treeMat);
@@ -144,7 +144,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
   orbitTrailGeometry.setAttribute('position',new THREE.Float32BufferAttribute(trailTargets,3));
   orbitTrailGeometry.setAttribute('aLag',new THREE.Float32BufferAttribute(trailLags,1));
   const orbitTrailMaterial = new THREE.ShaderMaterial({
-    uniforms:{uTime:{value:0},uPresence:{value:0}},
+    uniforms:{uTime:{value:0},uPresence:{value:0},uColor:{value:new THREE.Color()}},
     vertexShader:`${RING_GLSL}
       uniform float uTime,uPresence; attribute float aLag; varying float vAlpha;
       void main(){
@@ -152,7 +152,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
         vAlpha=uPresence*mix(0.2,0.015,aLag);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.0);
       }`,
-    fragmentShader:'varying float vAlpha;void main(){gl_FragColor=vec4(0.7,0.86,1.0,vAlpha);}',
+    fragmentShader:'uniform vec3 uColor;varying float vAlpha;void main(){gl_FragColor=vec4(uColor,vAlpha);}',
     transparent:true,depthWrite:false,
   });
   const orbitTrails = new THREE.LineSegments(orbitTrailGeometry,orbitTrailMaterial);
@@ -161,7 +161,7 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
   // 4. 领航星画出的螺旋光丝（辅助光丝默认关闭，见 TREE_STYLE.auxiliaryRibbonOpacity）
   const shapeRibbon = createShapeRibbon(root);
   const {curve:ribbonCurve, geometry:ribbonGeo1, material:ribbonMat1, mesh:ribbon1,
-    auxGeometry:ribbonGeo2, auxMaterial:ribbonMat2, auxMesh:ribbon2} = shapeRibbon;
+    auxGeometry:ribbonGeo2, auxMesh:ribbon2} = shapeRibbon;
   const riseTrail = createRiseTrail(root, ribbonCurve);
 
   // 5. 动态满钻雪花相框小吊坠（支持 0 张空相册、文件夹自动扫图、网页随时多选追加）
@@ -329,13 +329,16 @@ export function createStarlightScene(container, onPhotoClick, { introClock = nul
     document.documentElement.style.setProperty('--bg-mid', th.bgMid);
     document.documentElement.style.setProperty('--bg-bot', th.bgBot);
     document.documentElement.style.setProperty('--accent', th.accent);
+    document.documentElement.style.setProperty('--accent-soft', th.accent + '20');
     document.documentElement.style.setProperty('--title-glow', th.titleGlow);
     scene.background.set(th.sceneBg);
     aurora.setTheme(th);
     scene.fog.color.set(th.sceneBg);
 
-    ribbonMat1.uniforms.uColor.value.set(th.ribbonColor).lerp(new THREE.Color('#ffffff'), 0.25);
-    ribbonMat2.color.set(th.accent);
+    shapeRibbon.setTheme(th);
+    treeMat.uniforms.uRingCore.value.set(th.ringCore);
+    treeMat.uniforms.uHighlight.value.set(th.needleTip);
+    orbitTrailMaterial.uniforms.uColor.value.set(th.dustColors[0]);
     veil.setTheme(th);
     foliage.setTheme(th);
     polaris.setTheme(th);

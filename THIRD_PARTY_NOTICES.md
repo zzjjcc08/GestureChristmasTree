@@ -1,5 +1,11 @@
 # Third-party notices
 
+## Jewel palettes, frosted controls and joined-finger input · 2026-12-03
+
+GitHub-first research checked [shadcn/ui](https://github.com/shadcn-ui/ui) (129,850 stars / 418 subscribers), [Liquid Glass React](https://github.com/rdev/liquid-glass-react) (6,856 / 31), and [Radix Colors](https://github.com/radix-ui/colors) (1,762 / 10), all MIT. Reviewed shadcn's [sidebar implementation](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/sidebar.tsx), Liquid Glass React's [material implementation](https://github.com/rdev/liquid-glass-react/blob/master/src/index.tsx) and Radix [dark color scales](https://github.com/radix-ui/colors/blob/main/src/dark.ts). These inform grouping, focus states, layered translucency, blur/saturation, rim lighting and restrained green/rose/gold ramps. The CSS surfaces and project palettes are authored for the existing static page; no React, displacement filter, external asset or copied component is bundled.
+
+Checked [MediaPipe](https://github.com/google-ai-edge/mediapipe) (38,000 stars / 530 subscribers, Apache-2.0) and its official [hand landmark definition](https://github.com/google-ai-edge/mediapipe/blob/master/mediapipe/python/solutions/hands.py). The existing bundled hand model remains; joined index/middle recognition uses a project-authored normalized perpendicular-spacing gate. The meteor speed/elevation adjustment extends the existing Magic UI/Three.js adaptation documented below.
+
 ## Fixed distant meteor sky · 2026-12-03
 
 Rechecked the official Three.js [background implementation](https://github.com/mrdoob/three.js/blob/r160/src/renderers/webgl/WebGLBackground.js) and [cube background vertex shader](https://github.com/mrdoob/three.js/blob/r160/src/renderers/shaders/ShaderLib/cube.glsl.js), MIT. GitHub API review: 120,132 stars / 2,539 subscribers. Background depth projection informs rendering a fixed distant layer beyond the foreground far plane. Meteor world coordinates, uniform distance/velocity/width scaling, whole-lifetime altitude constraints and the soft lower-viewport visibility limit are project-authored; no external code, asset or browser dependency is added. This supersedes the earlier camera-translation-following meteor layer; aurora geometry is unchanged.

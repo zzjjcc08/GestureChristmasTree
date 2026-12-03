@@ -16,12 +16,23 @@ export function classifyHand(landmarks) {
   const middleExtended = extended(12, 10), middleCurled = curled(12, 10);
   const ringExtended = extended(16, 14), ringCurled = curled(16, 14);
   const pinkyExtended = extended(20, 18), pinkyCurled = curled(20, 18);
+  const fingerAxis = {
+    x: landmarks[8].x - landmarks[6].x + landmarks[12].x - landmarks[10].x,
+    y: landmarks[8].y - landmarks[6].y + landmarks[12].y - landmarks[10].y,
+  };
+  const fingerSpan = Math.max(0.001, Math.hypot(fingerAxis.x, fingerAxis.y));
+  const fingerGap = (first, second) => Math.abs(
+    (landmarks[first].x - landmarks[second].x) * fingerAxis.y
+    - (landmarks[first].y - landmarks[second].y) * fingerAxis.x
+  ) / (fingerSpan * palm);
+  const fingersTogether = fingerGap(8, 12) <= GESTURE_CONTROL.ringFingerTipGap
+    && fingerGap(7, 11) <= GESTURE_CONTROL.ringFingerJointGap;
   const pinchRatio = distance(landmarks[4], landmarks[8]) / palm;
   let pose = 'NEUTRAL';
   if (indexCurled && middleCurled && ringCurled && pinkyCurled) pose = 'FIST';
   else if (indexExtended && middleCurled && ringCurled && pinkyCurled) pose = 'POINT';
   else if (pinchRatio < 0.34 && middleExtended && (ringExtended || pinkyExtended)) pose = 'PINCH';
-  else if (indexExtended && middleExtended && ringCurled && pinkyCurled) pose = 'RING';
+  else if (indexExtended && middleExtended && ringCurled && pinkyCurled && fingersTogether) pose = 'RING';
   else if (indexExtended && middleExtended && ringExtended && pinkyExtended && pinchRatio > 0.45) pose = 'OPEN';
   return { pose, pinchRatio };
 }
@@ -173,7 +184,7 @@ export function createGestureInput(handlers, settings = GESTURE_CONTROL) {
     if (held < holdTime || firedPose === pose || now - lastAction < settings.actionCooldownMs) return;
     const actions = photoOpen ? { FIST: ['✊ 照片挂回树梢', handlers.onClosePhoto] } : {
       FIST: ['✊ 聚树 · 左右上下移动转视角', handlers.onGatherTree],
-      RING: ['✌️ 星环 · 左右上下移动转视角', handlers.onRing],
+      RING: ['双指并拢 · 星环 · 左右上下移动转视角', handlers.onRing],
       OPEN: ['🖐 星云 · 左右上下移动转视角', handlers.onScatterNebula],
     };
     const action = actions[pose];

@@ -37,6 +37,7 @@ function renderMusicState(status = soundtrack.status) {
     : status === 'paused' ? '♫ 继续音乐与开场' : '♫ 播放音乐并开始';
   $('musicBtn').textContent = playing ? 'Ⅱ 暂停音乐' : status === 'buffering' ? '♫ 音乐缓冲中…' : '♫ 播放 Mr. “Broken Heart”';
   $('musicBtn').classList.toggle('active', playing);
+  $('musicBtn').setAttribute('aria-pressed', String(playing));
   $('quickMusicBtn').textContent = playing ? 'Ⅱ' : '♫';
   $('quickMusicBtn').title = playing ? '暂停音乐' : '播放音乐';
   $('quickMusicBtn').setAttribute('aria-pressed', String(playing));
@@ -98,18 +99,29 @@ function selectShape(shapeKey, label) {
     showToast('星星正在织成圣诞树，开场后即可切换形态');
     return;
   }
-  document.querySelectorAll('#shapeGroup .pill').forEach((b) => b.classList.toggle('active', b.dataset.shape === shapeKey));
-  document.querySelectorAll('[data-shape-quick]').forEach((b) => b.classList.toggle('active', b.dataset.shapeQuick === shapeKey));
+  document.querySelectorAll('#shapeGroup .pill').forEach((button) => {
+    const selected = button.dataset.shape === shapeKey;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  document.querySelectorAll('[data-shape-quick]').forEach((button) => {
+    const selected = button.dataset.shapeQuick === shapeKey;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
   if (label) showToast(`形态变换：${label}`);
 }
 
 $('themeGroup').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-theme]');
   if (!btn) return;
-  document.querySelectorAll('#themeGroup .pill').forEach((b) => b.classList.remove('active'));
-  btn.classList.add('active');
+  document.querySelectorAll('#themeGroup .pill').forEach((button) => {
+    const selected = button === btn;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
   app.setTheme(btn.dataset.theme);
-  showToast(`已切换星海主题：${btn.textContent}`);
+  showToast(`已切换星海主题：${btn.getAttribute('aria-label') || btn.textContent.trim()}`);
 });
 $('shapeGroup').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-shape]');
@@ -143,12 +155,21 @@ $('togglePhotosBtn').addEventListener('click', () => {
   app.setPhotosVisible(photosShown);
   $('togglePhotosBtn').textContent = photosShown ? '◈ 记忆星片：开' : '◈ 记忆星片：关';
   $('togglePhotosBtn').classList.toggle('active', photosShown);
+  $('togglePhotosBtn').setAttribute('aria-pressed', String(photosShown));
   showToast(photosShown ? '记忆星片已挂上树梢' : '已收起照片，静赏星钻圣诞树');
 });
 
 function setDockOpen(open) {
-  $('controlDock').classList.toggle('ui-hidden', !open);
-  $('toggleUiBtn').classList.toggle('hidden-tab', open);
+  const dock = $('controlDock');
+  const toggle = $('toggleUiBtn');
+  dock.classList.toggle('ui-hidden', !open);
+  toggle.classList.toggle('hidden-tab', open);
+  toggle.inert = open;
+  toggle.setAttribute('aria-expanded', String(open));
+  if (!open && dock.contains(document.activeElement)) toggle.focus({ preventScroll: true });
+  dock.inert = !open;
+  dock.setAttribute('aria-hidden', String(!open));
+  if (open) $('closeDockBtn').focus({ preventScroll: true });
 }
 $('toggleUiBtn').addEventListener('click', () => setDockOpen(true));
 $('closeDockBtn').addEventListener('click', () => setDockOpen(false));
